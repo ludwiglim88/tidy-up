@@ -1,0 +1,15 @@
+{
+  "name": "Tidy Up",
+  "short_name": "Tidy Up",
+  "description": "A cozy room-sorting game.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#fff4e0",
+  "theme_color": "#ffda8f",
+  "icons": [
+    { "src": "assets/ui/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "assets/ui/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
