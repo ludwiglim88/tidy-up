@@ -204,8 +204,8 @@ const shuffled = (arr, rng) => swiftShuffle(arr.slice(), rng);
 // items each, a fresh random (solver-checked) layout on every attempt.
 // ---------------------------------------------------------------------------
 const Tuning = {
-  maxLevel: 100, pileCap: 200, minBoxesPerCat: 2, maxBoxesPerCat: 5,
-  sizeMax: 138, sizeMin: 110, sizeJitter: 0.12, maxRotation: 35 * Math.PI / 180,
+  maxLevel: 100, pileCap: 260, minBoxesPerCat: 3, maxBoxesPerCat: 12,
+  sizeMax: 124, sizeMin: 98, sizeJitter: 0.12, maxRotation: 35 * Math.PI / 180,
   bigMessReward: 3, fifthReward: 1, normalReward: 0, dailyReward: 2, failuresBeforeHelp: 3,
   blockThreshold: 0.12, minFreeShare: 0.10, solverTries: 40, maxTray: 4,
   t(n) { const c = Math.min(Math.max(n, 1), 100); return (c - 1) / 99; },
@@ -214,11 +214,11 @@ const Tuning = {
   // v3: every category of the theme from level 1 (one or two fewer on levels 1-3)
   dropCats(n) { return n <= 1 ? 2 : n <= 3 ? 1 : 0; },
   itemsPerBox(n) { return n <= 10 ? 3 : n <= 40 ? 4 : 5; },
-  // target pile size: L1 ~45, L5 ~60, L10 ~90, L25 ~130, L50 ~165, L100 200
+  // target pile size (v3.1, denser): L1 ~90, L5 ~110, L10 ~140, L25 ~180, L50 ~220, L100 260
   pileTarget(n) {
-    const P = [[1, 45], [5, 60], [10, 90], [25, 130], [50, 165], [100, 200]];
+    const P = [[1, 90], [5, 110], [10, 140], [25, 180], [50, 220], [100, 260]];
     for (let i = 1; i < P.length; i++) if (n <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (n - P[i - 1][0]) / (P[i][0] - P[i - 1][0]);
-    return 200;
+    return 260;
   },
   // 55% -> 70% of the pile starts blocked
   blockedTarget(n, big, easier) {
@@ -227,8 +227,8 @@ const Tuning = {
     if (easier) b -= 0.10;
     return Math.min(0.72, Math.max(0.4, b));
   },
-  layers(count, easier) { return Math.max(3, Math.min(7, 4 + Math.floor((count - 45) / 50)) - (easier ? 1 : 0)); },
-  mounds(count) { return count < 80 ? 2 : count < 140 ? 3 : 4; },
+  layers(count, easier) { return Math.max(3, Math.min(8, 4 + Math.floor((count - 90) / 50)) - (easier ? 1 : 0)); },
+  mounds(count) { return count < 110 ? 3 : count < 190 ? 4 : 5; },
   // the greedy solver should need the tray: peak 2-3 early, 3-4 later
   peakTarget(n) { return n <= 10 ? 2 : 3; },
   packReward(n) { return this.isBigMess(n) ? this.bigMessReward : n % 5 === 0 ? this.fifthReward : this.normalReward; }
@@ -525,7 +525,7 @@ function makeLevel(number, easier, attempt, opts) {
   const rng = new SeededRNG(seed);
   const comp = levelComposition(n, rng, theme);
   const count = comp.items.length;
-  const baseSize = Tuning.lerp(Tuning.sizeMax, Tuning.sizeMin, (count - 45) / 155);
+  const baseSize = Tuning.lerp(Tuning.sizeMax, Tuning.sizeMin, (count - 90) / 170);
   const trayCap = Tuning.maxTray;
   const want = Tuning.peakTarget(n);
   let target = Tuning.blockedTarget(n, big, easier);
