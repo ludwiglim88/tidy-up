@@ -221,11 +221,28 @@ const Tuning = {
     return 260;
   },
   // 55% -> 70% of the pile starts blocked
+  // SEARCH DIFFICULTY knobs (how hard items are to find), all in one place
+  search: {
+    roomMessShare: 0.22,      // share of items scattered on furniture / shelves / sills (rest in floor heaps)
+    roomMessMax: 48,          // cap on furniture items per level
+    roomItemSize: 104,        // furniture item size in room-art px (+- sizeJitter)
+    roomPerSpot: 4,           // max mess items per furniture place
+    maxRotation: 60,          // degrees, normal items
+    roundRotation: 150,       // degrees, round items (balls, plates, donuts ...)
+    sizeJitter: 0.18,         // +- relative size variation
+    blockedBase: 0.62,        // share of heap items blocked at level 1 ...
+    blockedTop: 0.78,         // ... rising to this at level 100
+    colourCamouflage: 0.75,   // 0 = random placement, 1 = items sorted by colour inside each heap
+    blockedDim: 0.90,         // brightness of blocked items (1 = same as free)
+    blockedDesat: 0.12,       // desaturation of blocked items
+    rimAlpha: 0.38            // light rim on free items (0 = none)
+  },
   blockedTarget(n, big, easier) {
-    let b = 0.55 + 0.15 * this.t(n);
+    const S = this.search;
+    let b = S.blockedBase + (S.blockedTop - S.blockedBase) * this.t(n);
     if (big) b += 0.03;
     if (easier) b -= 0.10;
-    return Math.min(0.72, Math.max(0.4, b));
+    return Math.min(0.82, Math.max(0.4, b));
   },
   layers(count, easier) { return Math.max(3, Math.min(8, 4 + Math.floor((count - 90) / 50)) - (easier ? 1 : 0)); },
   mounds(count) { return count < 110 ? 3 : count < 190 ? 4 : 5; },
@@ -320,6 +337,33 @@ function gauss(rng) {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
+const ROUND_ITEMS = new Set(['beach_ball', 'star_ball', 'tennis_ball', 'donut', 'cookie', 'yarn_ball', 'macaron', 'planet_model',
+  'apple', 'tomato', 'orange', 'pet_bowl', 'drum', 'compass', 'rice_bowl', 'noodle_bowl', 'cake_slice', 'seashell', 'soap_bar', 'scrunchie', 'balloon', 'frying_pan']);
+function randRot(id, rng) {
+  const deg = ROUND_ITEMS.has(id) ? Tuning.search.roundRotation : Tuning.search.maxRotation;
+  return rng.range(-1, 1) * deg * Math.PI / 180;
+}
+const OBJ_HUE = Object.create(null);   // average hue of each object (-1 = grey), from its art
+// Furniture mess: items lying on the room's beds, tables, shelves, sills ... (the room spots'
+// furniture). They live in room-art coordinates, offset far away from the heap's canonical
+// space so the shared blocking test / solver treat both sets in one list without mixing.
+const ROOM_OFF = 100000;
+function buildRoomMess(items, theme, rng, z0) {
+  const S = Tuning.search, spots = roomSpots(theme.id, theme.pool), rects = [];
+  for (const c in spots) { const r = spots[c]; rects.push({ r, cap: Math.max(1, Math.min(S.roomPerSpot, Math.round(r.w * r.h / 9000))), used: 0 }); }
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    const free = rects.filter(q => q.used < q.cap);
+    if (!free.length) break;
+    const q = free[rng.bounded(free.length)]; q.used++;
+    const cs = Math.round(S.roomItemSize * rng.range(1 - S.sizeJitter, 1 + S.sizeJitter));
+    const rx = q.r.x + rng.range(0.1, 0.9) * q.r.w, ry = q.r.y + q.r.h - cs * rng.range(0.2, 0.55);
+    out.push({ id: items[i].id, ci: items[i].ci, cs, cr: randRot(items[i].id, rng), fx: rng.unit() < 0.5 ? -1 : 1,
+      rp: true, cx: ROOM_OFF + rx, cy: ry, z: z0 + 2 * (out.length + 1) + rng.bounded(3), si: 0, blockers: 0, covers: [] });
+  }
+  return out;
+}
+
 // v3 pile: 2-4 big mounds on the floor, K layers each (lower layers wide, upper layers
 // towards the top of the mound), categories interleaved round-robin, random z inside a
 // layer. The mound radius is calibrated so ~55-70% of the items start blocked.
@@ -330,8 +374,8 @@ function buildPile(items, target, baseSize, rng, K, M, band) {
   const P = new Array(n);
   for (let i = 0; i < n; i++) {
     P[i] = { id: items[i].id, ci: items[i].ci,
-      cs: Math.round(baseSize * rng.range(1 - Tuning.sizeJitter, 1 + Tuning.sizeJitter)),
-      cr: rng.range(-1, 1) * Tuning.maxRotation, fx: rng.unit() < 0.5 ? -1 : 1,
+      cs: Math.round(baseSize * rng.range(1 - Tuning.search.sizeJitter, 1 + Tuning.search.sizeJitter)),
+      cr: randRot(items[i].id, rng), fx: rng.unit() < 0.5 ? -1 : 1,
       mound: 0, layer: 0, ang: 0, rad: 0, cx: 0, cy: 0, z: 0, si: i, blockers: 0, covers: [] };
   }
   // depth banding: each category gets a random depth rank, items are ordered bottom->top
@@ -371,16 +415,23 @@ function buildPile(items, target, baseSize, rng, K, M, band) {
       p.layer = Math.min(K - 1, Math.floor(k * K / L.length));
       // a heap: lower layers wide, upper layers towards the middle
       const spread = 1 - 0.62 * p.layer / Math.max(1, K - 1);
-      p.ang = rng.range(0, Math.PI * 2);
+      // colour camouflage: similar colours share a sector of the heap
+      const hue = OBJ_HUE[p.id];
+      const cam = Tuning.search.colourCamouflage;
+      p.ang = hue >= 0 && rng.unit() < cam ? hue / 180 * Math.PI + rng.range(-0.45, 0.45) : rng.range(0, Math.PI * 2);
       p.rad = Math.sqrt(rng.unit()) * spread;
     }
   }
+  // a few strays dropped around the room's floor (edges, near furniture), on top
+  const nStray = Math.min(14, Math.floor(n * 0.07));
+  for (let k = 0; k < nStray; k++) { const p = seq[(k * 7 + 3) % n]; if (p.stray) continue; p.stray = true; p.layer = K; p.sx = (rng.unit() < 0.5 ? -1 : 1) * rng.range(0.7, 0.98) * HX; p.sy = rng.range(-0.9, 0.95) * HY; }
   // z: by layer (all mounds), random inside a layer
   for (const p of P) p.rz = p.layer + rng.unit() * 0.98;
   const sorted = P.slice().sort((a, b) => a.rz - b.rz);
   for (let r = 0; r < n; r++) { sorted[r].z = 10 + r * 2; sorted[r].si = r; }
   const place = (R) => {
     for (const p of sorted) {
+      if (p.stray) { p.cx = p.sx; p.cy = p.sy; continue; }
       const s = R * mw[p.mound];
       const rx = s * 1.45, ry = Math.min(s * 0.62, HY * 0.92);
       let x = mx[p.mound] + Math.cos(p.ang) * p.rad * rx, y = my[p.mound] * Math.min(1, ry / HY) + Math.sin(p.ang) * p.rad * ry;
@@ -536,12 +587,26 @@ function makeLevel(number, easier, attempt, opts) {
   for (let relax = 0; relax < 4 && !best; relax++) {
     relaxed = relax;
     for (let t = 0; t < Tuning.solverTries; t++) {
-      pile = buildPile(comp.items, target, baseSize, new SeededRNG(seed + 104729 * (retries + 1)), K, M, (n <= 10 ? 1.8 : 2.4) + 0.2 * retries);
+      const prng = new SeededRNG(seed + 104729 * (retries + 1));
+      const all = shuffled(comp.items, prng);
+      const nRoom = Math.min(Tuning.search.roomMessMax, Math.round(all.length * Tuning.search.roomMessShare));
+      pile = buildPile(all.slice(nRoom), target, baseSize, prng, K, M, (n <= 10 ? 1.8 : 2.4) + 0.2 * retries);
+      const room = buildRoomMess(all.slice(0, nRoom), theme, prng, 10 + 2 * pile.P.length);
+      if (room.length < nRoom) {   // not enough furniture room: the rest joins the heaps
+        pile = buildPile(all.slice(room.length), target, baseSize, prng, K, M, (n <= 10 ? 1.8 : 2.4) + 0.2 * retries);
+      }
+      const P = pile.P.concat(room.sort((a, b) => a.z - b.z));
+      for (let i = 0; i < P.length; i++) { P[i].si = i; P[i].z = 10 + 2 * i; }
+      computeBlocking(P);
+      let bl = 0; for (const q of P) if (q.blockers > 0) bl++;
+      pile = { P, sigma: pile.sigma, frac: bl / P.length };
       sol = solvePile(pile.P, comp, trayCap);
       retries++;
       if (sol.ok && (!bestSol || sol.peak > bestSol.peak)) { best = pile; bestSol = sol; }
       if (bestSol && bestSol.peak >= want) break;
       if (bestSol && t >= (n <= 10 ? 15 : 5)) break;     // keep generation fast: take the best seen
+      if (!sol.ok) target = Math.max(0.45, target - 0.015);   // ease the depth a little after each failure
+      if (bestSol && typeof performance !== 'undefined' && performance.now() - t0 > 700) break;
     }
     if (!best) target = Math.max(0.3, target - 0.08);   // relax depth
   }
@@ -718,6 +783,12 @@ const Sound = {
       }
       case 'thud': this.tone(160, 82, 0.14, 'sine', 0.42); this.hiss(0.09, 420, 180, 0.12); break;
       case 'reveal': this.tone(1480, 1980, 0.1, 'sine', 0.07); break;
+      case 'spotDone': {
+        const nt = [784, 988, 1175, 1568];
+        for (let i = 0; i < nt.length; i++) this.tone(nt[i], nt[i], 0.5, 'sine', 0.12, i * 0.08);
+        this.tone(1568, 2093, 0.6, 'triangle', 0.05, 0.3);
+        break;
+      }
       case 'heartbeat': this.tone(70, 52, 0.13, 'sine', 0.5); this.tone(66, 50, 0.15, 'sine', 0.38, 0.2); break;
       case 'phew': this.tone(880, 660, 0.25, 'sine', 0.16); this.tone(1318.5, 1318.5, 0.35, 'triangle', 0.1, 0.18); this.tone(1760, 1760, 0.4, 'sine', 0.07, 0.3); break;
       case 'sweep': {
@@ -816,13 +887,14 @@ const LAYOUT_L = {
   W: 1920, H: 1200, portrait: false,
   gear: { x: 62, y: 45, s: 70 }, levelRight: 1885, levelFont: 38,
   bar: { x: 900, y: 45, w: 460, h: 50, font: 25 },
-  boxScale: 0.8, boxes: [[690, 196], [960, 196], [1230, 196]], boxSlide: 420,
-  tray: { x: 960, y: 370 }, trayScale: 0.85, warn: { x: 960, y: 450 }, coachY: 492,
-  upNext: { x: 190, y: 214, w: 300, h: 176 },
+  boxScale: 0.8, boxSlide: 420,
+  // tray at the bottom (room spots live in the upper part of the picture); y is set per screen
+  tray: { x: 960, y: 1110 }, trayScale: 0.85, warn: { x: 960, y: 1014 }, coachY: 985,
+  upNext: { x: 190, y: 1106, w: 300, h: 176 },
   boosterSize: 100,
   boosterPos(i) { return [1845, 172 + 128 * i]; },
   pileC: { x: 915, y: 812, hw: 800, hh: 296 }, // canonical pile -> screen (canvas y-down)
-  toast: { x: 960, y: 510 }, banner: { x: 960, y: 680 }, veilH: 440, cx: 960, cy: 600,
+  toast: { x: 960, y: 760 }, banner: { x: 960, y: 680 }, veilH: 440, cx: 960, cy: 600,
   menu: { logo: [960, 160], play: [470, 500], packs: [470, 900], grid: [1310, 700], rooms: [345, 1122], daily: [595, 1122] },
   rooms: { cols: 6, sx: 285, sy: 232, y0: 345, title: [960, 120], back: [190, 120] }
 };
@@ -830,13 +902,13 @@ const LAYOUT_P = {
   W: 1200, H: 1920, portrait: true,
   gear: { x: 62, y: 45, s: 70 }, levelRight: 1165, levelFont: 32,
   bar: { x: 318, y: 45, w: 370, h: 50, font: 22 },
-  boxScale: 0.9, boxes: [[290, 252], [600, 252], [910, 252]], boxSlide: 480,
-  tray: { x: 600, y: 476 }, trayScale: 0.85, warn: { x: 600, y: 566 }, coachY: 610,
+  boxScale: 0.9, boxSlide: 480,
+  tray: { x: 600, y: 1652 }, trayScale: 0.85, warn: { x: 600, y: 1560 }, coachY: 1530,
   upNext: { x: 180, y: 1772, w: 300, h: 176 },
   boosterSize: 100,
   boosterPos(i) { return [530 + 150 * i, 1756]; },
   pileC: { x: 600, y: 1118, hw: 545, hh: 470 },
-  toast: { x: 600, y: 650 }, banner: { x: 600, y: 1000 }, veilH: 610, cx: 600, cy: 960,
+  toast: { x: 600, y: 1000 }, banner: { x: 600, y: 1000 }, veilH: 610, cx: 600, cy: 960,
   menu: { logo: [600, 200], play: [600, 450], packs: [600, 1722], grid: [600, 1100], rooms: [178, 1722], daily: [1022, 1722] },
   rooms: { cols: 4, sx: 285, sy: 245, y0: 380, title: [600, 150], back: [600, 1845] }
 };
@@ -879,6 +951,12 @@ function applyResize() {
   V.x0 = -V.OX / V.S; V.y0 = -V.OY / V.S;
   V.x1 = (bw - V.OX) / V.S; V.y1 = (bh - V.OY) / V.S;
   V.cx = L.W / 2; V.cy = (V.y0 + V.y1) / 2;
+  // room picture: landscape = logical 1:1 (1920x1200), portrait = full width at the top
+  ROOMT.s = portrait ? L.W / ROOM_W : 1; ROOMT.ox = 0; ROOMT.oy = portrait ? 90 : 0;
+  if (!portrait) {
+    const ty = Math.round(Math.min(V.y1, 1420) - 92);
+    L.tray.y = ty; L.warn.y = ty - 96; L.coachY = ty - 128; L.upNext.y = ty - 4;
+  }
   if (changed) {
     V.version++;
     clearSpriteCaches();
@@ -969,13 +1047,345 @@ const ROOM_FLOOR = {
   winter_cabin: 535, birthday_party: 525, space_camp: 525
 };
 const ROOM_W = 1920, ROOM_H = 1200;
-// room-art y -> logical y, using the same cover-fit as drawRoomCover
-function roomYToLogical(ry) {
-  const pw = canvas.width, ph = canvas.height;
-  const sc = Math.max(pw / ROOM_W, ph / ROOM_H), dh = ROOM_H * sc;
-  const cy = V.OY + V.S * V.L.H * 0.5;
-  const y0 = Math.min(0, Math.max(ph - dh, cy - dh / 2));
-  return (y0 + ry * sc - V.OY) / V.S;
+// Room spots: where each category belongs in each room (room-art px: x, y, w, h, kind, name)
+// @@HOTSPOTS-BEGIN (generated by tools/embed_hotspots.py from hotspots/*.json - do not edit by hand)
+const HOTSPOTS = {
+  art_studio: {
+    art_supplies: [295, 168, 195, 102, "shelf", "Paint shelf"],
+    vases: [492, 168, 195, 102, "shelf", "Jar shelf"],
+    stationery: [295, 278, 195, 100, "shelf", "Lower shelf"],
+    reading: [492, 278, 195, 100, "shelf", "Book shelf"],
+    clothes: [775, 210, 420, 140, "hang", "Clothesline"],
+    coffee: [1468, 418, 182, 98, "surface", "Stool"],
+    flowers: [15, 950, 215, 110, "container", "Bucket"],
+  },
+  bakery: {
+    bread: [315, 128, 370, 94, "shelf", "Bread rack"],
+    kitchenware: [315, 340, 370, 90, "shelf", "Bread rack"],
+    coffee: [760, 265, 405, 95, "surface", "Counter"],
+    cutlery: [765, 372, 395, 92, "container", "Counter drawers"],
+    fruits: [1240, 290, 345, 95, "shelf", "Window sill"],
+    desserts: [10, 612, 370, 95, "shelf", "Display case"],
+    groceries: [1445, 690, 195, 185, "surface", "By the flour sacks"],
+  },
+  bathroom: {
+    hair_accessories: [920, 100, 220, 105, "shelf", "Wall shelf"],
+    bath: [1245, 225, 255, 100, "surface", "Sink"],
+    toys: [20, 530, 360, 120, "container", "Bathtub"],
+    clothes: [1580, 960, 180, 140, "container", "Laundry basket"],
+    decor: [1440, 410, 260, 100, "surface", "Plant corner"],
+    laundry: [1110, 430, 220, 100, "surface", "Under the sink"],
+    shoes: [50, 975, 240, 110, "surface", "Stool"],
+  },
+  beach: {
+    fruits: [110, 160, 300, 120, "hang", "Palm tree"],
+    seaside: [410, 385, 320, 95, "surface", "Shoreline"],
+    balls: [890, 385, 300, 95, "surface", "Water's edge"],
+    toys: [40, 800, 290, 115, "surface", "Sandcastle"],
+    sunwear: [1440, 530, 230, 110, "hang", "Umbrella"],
+    drinks: [1440, 730, 230, 110, "surface", "Shady sand"],
+    desserts: [1480, 900, 270, 130, "surface", "Snack spot"],
+    meals: [20, 950, 300, 140, "surface", "Picnic spot"],
+  },
+  bedroom: {
+    books: [295, 150, 270, 104, "shelf", "Wall shelf"],
+    plushies: [10, 460, 330, 150, "surface", "Bed pillows"],
+    clothes: [10, 640, 350, 170, "surface", "Bed"],
+    hair_accessories: [20, 110, 250, 160, "hang", "Wall hooks"],
+    stationery: [808, 300, 190, 92, "shelf", "Window sill"],
+    gadgets: [1005, 300, 190, 92, "shelf", "Window sill"],
+    decor: [1330, 255, 320, 135, "hang", "Picture wall"],
+    shoes: [20, 930, 300, 150, "surface", "Bedside floor"],
+    balls: [1440, 900, 300, 160, "surface", "By the nightstand"],
+  },
+  birthday_party: {
+    fruits: [688, 290, 180, 100, "surface", "Party table"],
+    desserts: [870, 290, 180, 100, "surface", "Cake table"],
+    drinks: [1052, 290, 180, 100, "surface", "Drinks table"],
+    party: [290, 95, 330, 95, "hang", "Bunting"],
+    toys: [95, 500, 190, 120, "container", "Gift box"],
+    gadgets: [20, 720, 240, 140, "surface", "Floor by balloons"],
+    instruments: [20, 1010, 240, 130, "surface", "Floor cushion"],
+    balls: [1565, 1000, 195, 140, "surface", "By the gift pile"],
+  },
+  bookstore: {
+    books: [345, 146, 405, 94, "shelf", "Bookcase"],
+    stationery: [345, 258, 405, 92, "shelf", "Bookcase"],
+    art_supplies: [1165, 146, 280, 94, "shelf", "Bookcase by the ladder"],
+    school: [1165, 258, 280, 92, "shelf", "Bookcase by the ladder"],
+    coffee: [790, 252, 355, 94, "surface", "Window desk"],
+    decor: [795, 364, 340, 90, "shelf", "Desk shelf"],
+    reading: [140, 690, 190, 150, "surface", "Armchair"],
+  },
+  cafe: {
+    coffee: [175, 165, 290, 90, "shelf", "Espresso machine"],
+    desserts: [890, 235, 420, 95, "shelf", "Pastry case"],
+    bread: [890, 330, 360, 90, "shelf", "Bread shelf"],
+    cutlery: [615, 365, 230, 90, "surface", "Counter"],
+    books: [1550, 380, 210, 95, "shelf", "Window sill"],
+    reading: [1580, 695, 180, 95, "surface", "Café table"],
+    flowers: [10, 945, 210, 95, "surface", "Little table"],
+  },
+  campsite: {
+    clothes: [310, 215, 380, 130, "hang", "Bunting line"],
+    winter: [705, 240, 380, 130, "hang", "Flag line"],
+    sunwear: [1100, 240, 380, 130, "hang", "Pennant line"],
+    camping: [1410, 410, 345, 125, "surface", "Tent"],
+    tools: [55, 570, 190, 120, "hang", "Tree trunk"],
+    meals: [150, 790, 230, 130, "surface", "Campfire ring"],
+    drinks: [20, 945, 280, 100, "surface", "Log seat"],
+    fruits: [1490, 875, 265, 100, "surface", "Log bench"],
+  },
+  canteen: {
+    school: [300, 175, 400, 97, "shelf", "Chalk ledge"],
+    meals: [20, 345, 390, 110, "surface", "Serving counter"],
+    desserts: [420, 345, 380, 110, "surface", "Serving counter"],
+    cutlery: [840, 330, 220, 125, "surface", "Tray station"],
+    drinks: [1140, 368, 330, 94, "shelf", "Window sill"],
+    fruits: [1520, 368, 235, 94, "shelf", "Window sill"],
+    bread: [5, 565, 230, 180, "surface", "Table"],
+  },
+  classroom: {
+    school: [140, 735, 185, 110, "surface", "Stool"],
+    stationery: [305, 390, 230, 100, "surface", "Small desk"],
+    books: [830, 200, 400, 100, "shelf", "Chalkboard ledge"],
+    art_supplies: [1580, 590, 180, 170, "container", "Cubby bins"],
+    reading: [40, 575, 290, 115, "surface", "Student desk"],
+    balls: [1560, 890, 200, 145, "surface", "Bean bag corner"],
+    fruits: [1235, 280, 310, 110, "surface", "Teacher's desk"],
+  },
+  flower_shop: {
+    flowers: [1190, 300, 320, 150, "container", "Flower buckets"],
+    vases: [865, 190, 290, 95, "shelf", "Wall shelf"],
+    party: [1160, 190, 225, 95, "shelf", "Ribbon shelf"],
+    coffee: [335, 240, 185, 105, "shelf", "Window sill"],
+    garden_tools: [10, 965, 255, 100, "surface", "Plant crate"],
+    sunwear: [525, 240, 185, 105, "shelf", "Sunny window sill"],
+  },
+  garden: {
+    fruits: [20, 120, 270, 160, "hang", "Apple tree"],
+    flowers: [870, 340, 210, 130, "container", "Flower bed"],
+    vegetables: [1090, 340, 200, 130, "container", "Planter box"],
+    garden_tools: [1490, 400, 220, 100, "surface", "Shed"],
+    pet_supplies: [260, 370, 270, 105, "surface", "Hedge"],
+    sunwear: [550, 230, 260, 100, "hang", "Fence"],
+    vases: [20, 855, 300, 115, "surface", "Pot corner"],
+  },
+  gym: {
+    clothes: [600, 325, 400, 150, "hang", "Ballet barre"],
+    drinks: [1030, 335, 220, 115, "shelf", "Window ledge"],
+    sports: [1390, 255, 250, 200, "shelf", "Dumbbell rack"],
+    bath: [290, 160, 240, 210, "shelf", "Towel cubbies"],
+    fruits: [290, 385, 240, 110, "shelf", "Bottom cubby"],
+    gadgets: [25, 150, 190, 220, "hang", "Wall bars"],
+    shoes: [35, 790, 290, 150, "surface", "Floor by wall bars"],
+    balls: [1520, 620, 230, 190, "container", "Ball corner"],
+  },
+  kitchen: {
+    groceries: [80, 225, 300, 100, "shelf", "Spice shelf"],
+    fruits: [215, 330, 180, 100, "container", "Fruit bowl"],
+    bread: [405, 340, 185, 100, "surface", "Plate"],
+    vegetables: [695, 340, 180, 100, "surface", "Counter"],
+    drinks: [945, 340, 190, 100, "surface", "Counter by the sink"],
+    cutlery: [705, 485, 210, 99, "container", "Cutlery drawer"],
+    kitchenware: [1225, 262, 390, 98, "hang", "Utensil rail"],
+    snacks: [760, 168, 245, 95, "shelf", "Window sill"],
+  },
+  laundry_room: {
+    laundry: [302, 145, 226, 95, "surface", "Washer top"],
+    hair_accessories: [547, 145, 226, 95, "surface", "Dryer top"],
+    bath: [875, 245, 385, 95, "surface", "Window sill"],
+    winter: [1290, 100, 360, 180, "hang", "Clothesline"],
+    sports: [1475, 350, 280, 150, "hang", "Drying rack"],
+    shoes: [1455, 510, 300, 100, "shelf", "Rack bottom rail"],
+    clothes: [45, 640, 290, 120, "container", "Laundry basket"],
+  },
+  living_room: {
+    reading: [105, 97, 310, 98, "shelf", "Top shelf"],
+    books: [105, 220, 310, 98, "shelf", "Bookshelf"],
+    decor: [105, 342, 310, 100, "shelf", "Middle shelf"],
+    snacks: [105, 464, 310, 95, "container", "Drawers"],
+    drinks: [775, 368, 245, 95, "shelf", "Window sill"],
+    plushies: [1460, 400, 290, 128, "surface", "Sofa cushions"],
+    gadgets: [1460, 535, 290, 120, "surface", "Sofa seat"],
+    instruments: [15, 840, 310, 200, "surface", "Corner by the bookshelf"],
+  },
+  music_room: {
+    instruments: [295, 98, 410, 108, "surface", "Piano top"],
+    books: [330, 228, 340, 105, "shelf", "Piano book rest"],
+    decor: [800, 310, 330, 100, "surface", "Window sill"],
+    stationery: [1195, 300, 190, 95, "shelf", "Music stand"],
+    gadgets: [1465, 135, 182, 100, "surface", "Speaker top"],
+    reading: [85, 522, 185, 100, "shelf", "Small music stand"],
+    drinks: [10, 1005, 245, 100, "surface", "Drum top"],
+  },
+  pet_shop: {
+    snacks: [815, 95, 275, 90, "shelf", "Treat shelf"],
+    bath: [1095, 95, 275, 90, "shelf", "Grooming shelf"],
+    pet_supplies: [885, 202, 420, 100, "shelf", "Supply shelf"],
+    balls: [812, 340, 230, 105, "shelf", "Ball shelf"],
+    laundry: [1420, 95, 190, 205, "hang", "Pegboard"],
+    plushies: [45, 815, 300, 130, "container", "Pet bed"],
+  },
+  space_camp: {
+    space: [520, 110, 230, 170, "hang", "Space mobile"],
+    camping: [20, 640, 290, 180, "surface", "Tent"],
+    drinks: [545, 420, 200, 100, "surface", "Floor by the rocket"],
+    toys: [330, 420, 200, 100, "surface", "Rocket pad"],
+    books: [20, 860, 290, 150, "surface", "Beside the tent"],
+    reading: [10, 1030, 220, 120, "surface", "Star cushion"],
+    snacks: [760, 420, 270, 100, "surface", "Under the porthole"],
+    gadgets: [1060, 420, 220, 100, "surface", "Charging spot"],
+  },
+  supermarket: {
+    groceries: [515, 112, 420, 122, "shelf", "Pantry shelf"],
+    bread: [980, 112, 420, 122, "shelf", "Bakery shelf"],
+    pet_supplies: [1440, 112, 315, 122, "shelf", "Pet aisle shelf"],
+    snacks: [50, 262, 420, 102, "shelf", "Snack shelf"],
+    drinks: [50, 382, 420, 116, "shelf", "Drinks shelf"],
+    bath: [515, 382, 420, 116, "shelf", "Toiletries shelf"],
+    laundry: [980, 522, 420, 100, "shelf", "Cleaning shelf"],
+    fruits: [45, 800, 225, 110, "container", "Fruit crate"],
+    vegetables: [1518, 830, 240, 140, "container", "Shopping cart"],
+  },
+  toy_shop: {
+    space: [805, 195, 275, 105, "shelf", "Upper shelf, left"],
+    party: [1100, 195, 275, 105, "shelf", "Upper shelf, right"],
+    gadgets: [805, 335, 275, 105, "shelf", "Lower shelf, left"],
+    toys: [1100, 335, 275, 105, "shelf", "Lower shelf, right"],
+    art_supplies: [340, 240, 340, 105, "shelf", "Window sill"],
+    instruments: [1445, 100, 195, 195, "hang", "Pegboard"],
+    balls: [40, 540, 215, 150, "container", "Ball bin"],
+  },
+  winter_cabin: {
+    winter: [1225, 255, 200, 180, "hang", "Coat hooks"],
+    decor: [760, 175, 420, 100, "shelf", "Mantel"],
+    coffee: [70, 590, 200, 110, "surface", "Stump table"],
+    books: [300, 290, 370, 95, "shelf", "Window sill"],
+    plushies: [1580, 600, 180, 110, "surface", "Armchair"],
+    camping: [340, 395, 260, 120, "container", "Log rack"],
+    desserts: [1000, 430, 210, 100, "surface", "Hearth"],
+    instruments: [30, 900, 290, 160, "surface", "Cabin corner"],
+  },
+  workshop: {
+    tools: [560, 100, 420, 180, "hang", "Pegboard"],
+    drinks: [480, 288, 330, 95, "surface", "Workbench"],
+    gadgets: [1315, 230, 190, 95, "surface", "Drawer cart"],
+    camping: [35, 330, 250, 115, "shelf", "Storage shelf"],
+    sports: [35, 580, 250, 110, "shelf", "Bottom shelf"],
+    garden_tools: [10, 830, 200, 120, "container", "Cardboard box"],
+  },
+};
+// @@HOTSPOTS-END
+// spots for a room: designed data, else auto shelves along the back wall
+function roomSpots(roomId, pool) {
+  const d = HOTSPOTS[roomId] || {}, out = Object.create(null), miss = [];
+  for (const c of pool) { const v = d[c]; if (v) out[c] = { x: v[0], y: v[1], w: v[2], h: v[3], kind: v[4], name: v[5], auto: false }; else miss.push(c); }
+  if (miss.length) {
+    const floor = ROOM_FLOOR[roomId] || 520, top = 130, band = Math.max(200, floor - 40 - top);
+    const rows = miss.length > 5 ? 2 : 1, cols = Math.ceil(miss.length / rows);
+    const cw = Math.min(380, 1560 / cols), ch = Math.min(170, band / rows - 24);
+    miss.forEach((c, i) => {
+      const r = Math.floor(i / cols), k = i % cols, n = Math.min(cols, miss.length - r * cols);
+      out[c] = { x: Math.round(880 - n * cw / 2 + k * cw + 12), y: Math.round(top + r * (ch + 24)), w: Math.round(cw - 24), h: Math.round(ch), kind: 'shelf', name: 'Shelf', auto: true };
+    });
+  }
+  return out;
+}
+// neat arrangement of n items inside a spot (room-art coords): [{x, y, s, r}]
+function spotSlots(sp, n) {
+  n = Math.max(1, n);
+  let best = null;
+  for (let rows = 1; rows <= 4; rows++) {
+    const per = Math.ceil(n / rows);
+    const rowStep = sp.kind === 'shelf' ? 0.9 : sp.kind === 'hang' ? 0.95 : sp.kind === 'container' ? 0.4 : 0.62;
+    const size = Math.min(96, sp.w / per * (sp.kind === 'surface' ? 1.12 : 1.0), sp.h / (1 + (rows - 1) * rowStep) * (sp.kind === 'container' ? 1.15 : 1));
+    if (!best || size > best.size) best = { rows, per, size, rowStep };
+  }
+  // never tiny: at least ~60 art px; more rows stack upward (shelf/surface) when narrow
+  if (best.size < 60) {
+    const size = Math.min(60, Math.max(44, sp.w / 2));
+    const per = Math.max(1, Math.floor(sp.w * 1.08 / (size * 0.92)));
+    best = { rows: Math.ceil(n / per), per, size, rowStep: best.rowStep };
+  }
+  const out = [], sz = best.size;
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / best.per), cnt = Math.min(best.per, n - row * best.per), k = i % best.per;
+    const step = Math.min(sz * (sp.kind === 'surface' ? 0.9 : 1.0), sp.w / cnt);
+    const x = sp.x + sp.w / 2 + (k - (cnt - 1) / 2) * step + (row % 2 ? step * 0.25 : 0);
+    let y;
+    if (sp.kind === 'hang') y = sp.y + sz * 0.5 + row * sz * best.rowStep;
+    else if (sp.kind === 'container') y = sp.y + sp.h * 0.6 - row * sz * best.rowStep;
+    else y = sp.y + sp.h - sz * 0.5 - row * sz * best.rowStep;
+    const r = sp.kind === 'shelf' || sp.kind === 'hang' ? 0 : ((i * 7919) % 13 - 6) * 0.02;
+    out.push({ x, y, s: sz, r });
+  }
+  return out;
+}
+// room-art -> logical transform (set in applyResize)
+const ROOMT = { ox: 0, oy: 0, s: 1 };
+const roomXToLogical = rx => ROOMT.ox + rx * ROOMT.s;
+function roomYToLogical(ry) { return ROOMT.oy + ry * ROOMT.s; }
+// Floor colour of a room picture (average of the bottom band), cached per image
+const FLOOR_COL = new Map();
+function floorColour(img) {
+  let c = FLOOR_COL.get(img);
+  if (c) return c;
+  c = [214, 190, 160];
+  try {
+    const t = makeCanvas(32, 4), g = t.getContext('2d', { willReadFrequently: true });
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    g.drawImage(img, 0, ih * 0.93, iw, ih * 0.07, 0, 0, 32, 4);
+    const d = g.getImageData(0, 0, 32, 4).data, px = [];
+    for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2], d[i] + d[i + 1] + d[i + 2]]);
+    px.sort((p, q) => p[3] - q[3]);
+    const mid = px.slice(Math.floor(px.length * 0.3), Math.ceil(px.length * 0.8));
+    c = [0, 1, 2].map(k => Math.round(mid.reduce((a, p) => a + p[k], 0) / mid.length));
+  } catch (e) { /* tainted canvas: keep default */ }
+  FLOOR_COL.set(img, c);
+  return c;
+}
+// Draw the room so room-art coords map exactly through ROOMT. Below the picture the floor
+// continues in the room's floor colour (soft blend + gentle planks); beside it a mirrored
+// copy; above it a mirrored top strip (under the top bar).
+function drawRoomFit(g, img, pw, ph) {
+  const sc = V.S * ROOMT.s, dx = V.OX + V.S * ROOMT.ox, dy = V.OY + V.S * ROOMT.oy;
+  const dw = ROOM_W * sc, dh = ROOM_H * sc;
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = iw / ROOM_W;
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const fc = floorColour(img), base = 'rgb(' + fc.join(',') + ')';
+  const dark = 'rgba(' + fc.map(v => Math.round(v * 0.82)).join(',') + ',0.55)';
+  const fy = dy + dh;
+  if (fy < ph) {
+    g.fillStyle = base; g.fillRect(0, fy - 2, pw, ph - fy + 2);
+    // planks
+    const step = 110 * sc * 1.6;
+    g.strokeStyle = dark; g.lineWidth = Math.max(1, 3 * sc);
+    for (let y = fy + step * 0.6, r = 0; y < ph; y += step, r++) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(pw, y); g.stroke();
+      for (let x = (r % 2) * step * 1.7; x < pw; x += step * 3.4) { g.beginPath(); g.moveTo(x, y - step); g.lineTo(x, y); g.stroke(); }
+    }
+  }
+  const column = (x0, flip) => {
+    g.save();
+    if (flip) { g.translate(x0 + dw, 0); g.scale(-1, 1); x0 = 0; }
+    g.drawImage(img, x0, dy, dw, dh);
+    if (fy < ph) {
+      // soft continuation of the picture's bottom edge into the floor colour
+      const bh = Math.min(ph - fy, 150 * sc);
+      g.save(); g.translate(0, fy + bh); g.scale(1, -1);
+      g.drawImage(img, 0, (ROOM_H - 120) * k, iw, 120 * k, x0, 0, dw, bh);
+      g.restore();
+      const gr = g.createLinearGradient(0, fy, 0, fy + bh);
+      gr.addColorStop(0, 'rgba(' + fc.join(',') + ',0.35)'); gr.addColorStop(1, base);
+      g.fillStyle = gr; g.fillRect(x0, fy, dw, bh + 1);
+    }
+    if (dy > 0) { g.save(); g.translate(0, dy); g.scale(1, -1); g.drawImage(img, 0, 0, iw, Math.min(ih, (dy / sc) * k), x0, 0, dw, dy); g.restore(); }
+    g.restore();
+  };
+  column(dx, false);
+  for (let x = dx, i = 1; x > 0 && i < 4; i++) { x -= dw; column(x, i % 2 === 1); }
+  for (let x = dx + dw, i = 1; x < pw && i < 4; i++) { column(x, i % 2 === 1); x += dw; }
 }
 // soft generated background tinted per theme (until the room art exists)
 function drawRoomPlaceholder(g, id, pw, ph) {
@@ -1030,6 +1440,18 @@ function buildMasks() {
       if (m[((v * MASK_RES) | 0) * MASK_RES + ((u * MASK_RES) | 0)] > 128) cells.push(u - 0.5, v - 0.5);
     }
     CELLS[id] = new Float32Array(cells);
+    if (img) {   // average hue of the saturated opaque pixels (for colour camouflage)
+      const d = g.getImageData(0, 0, MASK_RES, MASK_RES).data;
+      let hx = 0, hy = 0, wsum = 0;
+      for (let i = 0; i < d.length; i += 16) {
+        if (d[i + 3] < 200) continue;
+        const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), c = mx - mn;
+        if (c < 0.12) continue;
+        let h = mx === r ? ((gg - b) / c) % 6 : mx === gg ? (b - r) / c + 2 : (r - gg) / c + 4;
+        h *= Math.PI / 3; hx += Math.cos(h) * c; hy += Math.sin(h) * c; wsum += c;
+      }
+      OBJ_HUE[id] = wsum > 2 ? ((Math.atan2(hy, hx) * 180 / Math.PI) + 360) % 360 : -1;
+    } else OBJ_HUE[id] = -1;
   }
 }
 
@@ -1122,7 +1544,7 @@ function rimSpr(id, size) {
   return lookup2(DIMC, id, size, 1) || store2(DIMC, id, size, 1, renderSprite(w, w, (g, ww, hh, pw, ph) => {
     const glow = glowSpr(id, size, '#fffaf0'), base = objSpr(id, size);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalAlpha = 0.95; g.drawImage(glow.cv, 0, 0, pw, ph);
+    g.globalAlpha = Tuning.search.rimAlpha; g.drawImage(glow.cv, 0, 0, pw, ph);
     g.globalAlpha = 1; const inset = pw * (1 - 1 / RIMC_KEY) / 2;
     g.drawImage(base.cv, inset, inset, pw - inset * 2, ph - inset * 2);
   }));
@@ -1137,7 +1559,8 @@ function dimSpr(id, size) {
       const im = g.getImageData(0, 0, pw, ph), d = im.data;
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], gg = d[i + 1], b = d[i + 2], l = 0.3 * r + 0.59 * gg + 0.11 * b;
-        d[i] = (r + (l - r) * 0.38) * 0.72; d[i + 1] = (gg + (l - gg) * 0.38) * 0.72; d[i + 2] = (b + (l - b) * 0.38) * 0.74;
+        const ds = Tuning.search.blockedDesat, dm = Tuning.search.blockedDim;
+        d[i] = (r + (l - r) * ds) * dm; d[i + 1] = (gg + (l - gg) * ds) * dm; d[i + 2] = (b + (l - b) * ds) * Math.min(1, dm + 0.02);
       }
       g.putImageData(im, 0, 0);
     } catch (e) {
@@ -1503,7 +1926,7 @@ function paintRoom(room, veilH, menuDim) {
   const g = roomCtx;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
-  if (IMG[room]) drawRoomCover(g, IMG[room], roomLayer.width, roomLayer.height);
+  if (IMG[room]) drawRoomFit(g, IMG[room], roomLayer.width, roomLayer.height);
   else drawRoomPlaceholder(g, room, roomLayer.width, roomLayer.height);
   if (menuDim) {
     g.globalAlpha = 0.28; g.fillStyle = '#3a2418'; g.fillRect(0, 0, roomLayer.width, roomLayer.height);
@@ -1524,13 +1947,13 @@ const AN_NONE = 0, AN_INTRO = 1, AN_SHUFFLE = 2;
 const FK_BOX = 0, FK_TRAY = 1, FK_PILE = 2;
 const BX_EMPTY = 0, BX_ARRIVING = 1, BX_OPEN = 2, BX_CLOSING = 3;
 const TRAY_DEFAULT = 4, TRAY_MAX = 9, TRAY_ITEM = 98, BOX_ITEM = 96;
-const IDLE_HINT_DELAY = 15, CONTINUE_RETURN = 3;
+const IDLE_HINT_DELAY = 15, CONTINUE_RETURN = 3, SPOT_CAP = 12;
 const SHAKE_DUR = 0.18, REVEAL_DUR = 0.2, PULSE_DUR = 0.42;
 const RIM_COLOR = '#fffaf0', PULSE_COLOR = '#ff8a5c';
 const COACH = {
-  start: 'Tap items on top to sort them into boxes',
+  start: 'Tap items on top \u2014 they go back where they belong',
   blocked: 'Items underneath are locked — clear the ones on top',
-  tray: 'No box for it yet? It waits in the tray'
+  tray: 'Its place isn\u2019t open yet? It waits in the tray'
 };
 
 const trayNativeW = n => 52 + 144 * n + 40;
@@ -1543,7 +1966,7 @@ function traySlotX(i, n) {
 function makeItem(idx, p) {
   return {
     idx, id: p.id, cat: CAT_OF_OBJECT[p.id], ci: p.ci, cs: p.cs, size: p.cs, mask: MASKS[p.id],
-    cx: p.cx, cy: p.cy, cr: p.cr, fx: p.fx, z: p.z, blockers: p.blockers, covers: [], state: ST_PILE,
+    cx: p.cx, cy: p.cy, cr: p.cr, fx: p.fx, z: p.z, rp: !!p.rp, blockers: p.blockers, covers: [], state: ST_PILE,
     x: 0, y: 0, rot: 0, vs: 1, alpha: 1, offX: 0, offY: 0,
     anim: AN_NONE, at: 0, adur: 0, adelay: 0, ax0: 0, ay0: 0, alift: 0, ar0: 0,
     fk: -1, ft: 0, fdur: 0, fdelay: 0, fx0: 0, fy0: 0, flift: 0, fs0: 1, fs1: 1, fr0: 0, fr1: 0, fbox: null, fphase: 0,
@@ -1611,8 +2034,7 @@ class GameScene {
     // items (canonical pile coordinates shared by both orientations)
     const PL = LAYOUT_L.pileC, PP = LAYOUT_P.pileC;
     // item reach beyond the canonical area (half an item) is included in the fit
-    this.sL = Math.min(PL.hw / (lvl.aspect * PILE_HMAX + 50), PL.hh / (PILE_HMAX + 50), 1);
-    this.sP = Math.min(PP.hw / (lvl.aspect * PILE_HMAX + 50), PP.hh / (PILE_HMAX + 50));
+    this.sL = 1; this.sP = 1;     // placePile() fits the heaps into each room's free floor
     this.pcx = PL.x; this.pcy = PL.y; this.pileVer = -1;
     this.items = lvl.pile.map((p, i) => makeItem(i, p));
     for (let i = 0; i < lvl.pile.length; i++) {
@@ -1620,6 +2042,16 @@ class GameScene {
       for (const q of p.covers) o.covers.push(this.items[q.si]);
       if (o.z > this.topPileZ) this.topPileZ = o.z;
     }
+    // room spots for this level's categories; each keeps its placed items
+    const sd = roomSpots(lvl.room, lvl.theme.pool);
+    this.spots = Object.create(null);
+    for (let ci = 0; ci < lvl.cats.length; ci++) {
+      const cat = lvl.cats[ci], sp = sd[cat];
+      const total = lvl.boxesPer[ci] * lvl.target, shown = Math.min(SPOT_CAP, total);
+      this.spots[cat] = { cat, ci, x: sp.x, y: sp.y, w: sp.w, h: sp.h, kind: sp.kind, name: sp.name, auto: sp.auto,
+        total, shown, slots: spotSlots(sp, shown), next: 0, landed: 0, placed: [], done: false, doneT: -9, glowSp: null, glowV: -1 };
+    }
+    this.placedLive = 0;
     this.lucky = this.items[lvl.lucky] || null;
     if (this.lucky) this.lucky.lucky = true;
     this.glintT = 0;
@@ -1653,32 +2085,48 @@ class GameScene {
     }
   }
   // fit the pile into the visible floor band of this room (below counters / shelves)
+  // fit the heaps into the floor band: below counters / shelves, above the tray, and never
+  // over a room spot (spots low in the picture push the heap sideways or down)
   placePile() {
-    const lvl = this.level, P = V.L.pileC;
+    const lvl = this.level, L = V.L;
     let s = V.portrait ? this.sP : this.sL;
-    const floor = Math.max(roomYToLogical(ROOM_FLOOR[lvl.room] || 520) + 12, V.portrait ? 620 : 470);
-    const bottom = V.portrait ? 1640 : Math.min(V.y1, 1330) - 66;
-    const avail = bottom - floor;
-    const hh = lvl.H + 50;          // canonical half height incl. half an item
-    if (2 * hh * s > avail) s = Math.max(s * 0.7, avail / (2 * hh));
-    this.pcx = P.x;
-    this.pcy = Math.min(Math.max(floor + hh * s, (floor + bottom) / 2), Math.max(floor + hh * s, bottom - hh * s));
+    let floor = Math.max(roomYToLogical(ROOM_FLOOR[lvl.room] || 520) + 12, V.portrait ? 380 : 470);
+    const bottom = V.portrait ? 1560 : L.tray.y - 104;
+    let left = V.portrait ? Math.max(V.x0, -40) + 20 : 30, right = V.portrait ? Math.min(V.x1, 1240) - 20 : 1775;
+    const full = right - left;
+    const rects = [];
+    for (const c in this.spots) {
+      const sp = this.spots[c];
+      rects.push([roomXToLogical(sp.x) - 14, roomYToLogical(sp.y) - 60, roomXToLogical(sp.x + sp.w) + 14, roomYToLogical(sp.y + sp.h) + 16]);
+    }
+    rects.sort((a, b) => b[3] - a[3]);
+    for (const r of rects) {
+      if (r[3] <= floor || r[1] >= bottom) continue;
+      const mid = (left + right) / 2;
+      const nl = (r[0] + r[2]) / 2 < mid ? Math.max(left, r[2]) : left, nr = (r[0] + r[2]) / 2 < mid ? right : Math.min(right, r[0]);
+      if (nr - nl >= full * 0.6) { left = nl; right = nr; } else floor = Math.max(floor, r[3]);
+    }
+    floor = Math.min(floor, bottom - 260);
+    const hh = lvl.H + 50, hw = lvl.aspect * lvl.H + 50;
+    s = Math.min(s, (bottom - floor) / (2 * hh), (right - left) / (2 * hw));
+    this.pcx = (left + right) / 2;
+    this.pcy = (floor + bottom) / 2;
     this.pileVer = V.version;
     return s;
   }
   scaleNow() { return this.curS || (V.portrait ? this.sP : this.sL); }
   applyScale() {
     const s = this.placePile();
-    if (s === this.curS) return;
     const old = this.curS;
     this.curS = s;
     for (const o of this.items) {
-      o.size = o.cs * s;
-      if (old > 0 && o.state === ST_FLY) { const r = old / s; o.fs0 *= r; o.fs1 *= r; o.vs *= r; if (o.fk === FK_PILE) o.fs1 = 1; }
+      const ns = o.rp ? o.cs * ROOMT.s : o.cs * s;
+      if (o.state === ST_FLY && o.size > 0 && ns !== o.size) { const r = o.size / ns; o.fs0 *= r; o.fs1 *= r; o.vs *= r; if (o.fk === FK_PILE) o.fs1 = 1; }
+      o.size = ns;
     }
   }
-  pileX(o) { return this.pcx + o.cx * this.curS; }
-  pileY(o) { return this.pcy + o.cy * this.curS; }
+  pileX(o) { return o.rp ? roomXToLogical(o.cx - ROOM_OFF) : this.pcx + o.cx * this.curS; }
+  pileY(o) { return o.rp ? roomYToLogical(o.cy) : this.pcy + o.cy * this.curS; }
   pileR(o) { return o.cr; }
   sortPile() { this.pileOrder.sort((a, b) => a.z - b.z); }
   isBlocked(o) { return o.blockers > 0 && !this.revealAll; }
@@ -1835,9 +2283,17 @@ class GameScene {
     for (const b of this.boxes) if (b.cat === cat && (b.state === BX_OPEN || b.state === BX_ARRIVING) && b.reserved < b.target) return b;
     return null;
   }
-  boxDrop(box) {
-    const L = V.L, h = L.boxes[box.i];
-    this.tmp.x = h[0]; this.tmp.y = h[1] - 75 * L.boxScale;
+  // floating tag above an active spot (logical)
+  spotTag(sp) {
+    const x = roomXToLogical(sp.x + sp.w / 2), yt = roomYToLogical(sp.y), yb = roomYToLogical(sp.y + sp.h);
+    this.tmp.x = Math.min(V.L.W - 150, Math.max(150, x));
+    this.tmp.y = yt - 40 < 120 ? yb + 40 : yt - 40;
+    return this.tmp;
+  }
+  boxDrop(box) { return this.spotTag(this.spots[box.cat]); }
+  slotPos(o) {
+    const sp = this.spots[o.cat], sl = sp.slots[Math.min(o.slot, sp.slots.length - 1)];
+    this.tmp.x = roomXToLogical(sl.x); this.tmp.y = roomYToLogical(sl.y);
     return this.tmp;
   }
   itemLanded(box, o) {
@@ -1847,13 +2303,15 @@ class GameScene {
     box.count = box.landed + '/' + box.target;
     box.pillStart = this.time;
     box.sqStart = this.time; box.sqA = 0.08;
-    const d = this.boxDrop(box);
-    twinkle(d.x + rand(-60, 60), d.y - rand(0, 30), 0);
+    const sp = this.spots[box.cat];
+    sp.landed++;
+    const dd = this.slotPos(o), d = { x: dd.x, y: dd.y };
+    twinkle(d.x + rand(-20, 20), d.y - rand(10, 30), 0, 50);
     Sound.play('pop', o.combo);
     if (o.combo >= 2) {
-      const h = V.L.boxes[box.i], fx = this.comboFx;
-      fx.n = o.combo; fx.t0 = this.time; fx.x = h[0] + 104 * V.L.boxScale; fx.y = h[1] - 96 * V.L.boxScale;
-      if (o.combo >= 5) sparkleBurst(h[0], h[1] - 40, 10, 150, 50, 0);
+      const tg = this.spotTag(sp), fx = this.comboFx;
+      fx.n = o.combo; fx.t0 = this.time; fx.x = tg.x + 150; fx.y = tg.y - 30;
+      if (o.combo >= 5) sparkleBurst(d.x, d.y, 10, 120, 46, 0);
     }
     o.combo = 0;
     if (o.lucky) {
@@ -1875,10 +2333,12 @@ class GameScene {
     this.statsDirty = true;
     wait(box, 0.14, () => {
       box.closed = true; box.sqStart = this.time; box.sqA = 0.18;
-      const h = V.L.boxes[box.i];
-      sparkleBurst(h[0], h[1], 14, 180, 56, 0);
-      Sound.play('boxDone');
-      this.flyStars(h[0], h[1] - 20);
+      const sp = this.spots[box.cat];
+      const cx = roomXToLogical(sp.x + sp.w / 2), cy = roomYToLogical(sp.y + sp.h / 2);
+      sparkleBurst(cx, cy, 14, Math.max(120, sp.w * ROOMT.s * 0.6), 50, 0);
+      if (sp.landed >= sp.total) { sp.done = true; sp.doneT = this.time; }
+      Sound.play(sp.done ? 'spotDone' : 'boxDone');
+      this.flyStars(cx, cy);
       wait(box, 0.5, () => {
         tw(box, { oy: 14 }, 0.1, E.outQuad, 0, () => {
           tw(box, { oy: -V.L.boxSlide }, 0.38, E.inQuad, 0, () => this.boxFinished(box));
@@ -1983,7 +2443,7 @@ class GameScene {
     } else if (this.trayItems.length < this.traySlots) {
       this.combo = 0; o.combo = 0;
       this.flyIntoTray(o);
-      this.showCoach('tray', V.L.tray.x, V.L.tray.y + 150 * V.L.trayScale * 0.5 + 6, null);
+      this.showCoach('tray', V.L.tray.x, V.L.tray.y - 150 * V.L.trayScale * 0.5 - 4, null);
     } else {
       o.shakeStart = this.time;
       this.flashTrayFull();
@@ -2003,9 +2463,12 @@ class GameScene {
   }
   flyIntoBox(o, box, delay, fromPile) {
     this.prepFlight(o, fromPile);
+    const sp = this.spots[o.cat];
+    o.slot = sp.next++;
+    const sl = sp.slots[Math.min(o.slot, sp.slots.length - 1)];
     o.fk = FK_BOX; o.fbox = box; o.traySlot = -1;
-    o.fdur = 0.36; o.fdelay = delay; o.flift = 150;
-    o.fs1 = BOX_ITEM / o.size; o.fr1 = rand(-0.15, 0.15);
+    o.fdur = 0.42; o.fdelay = delay; o.flift = 170;
+    o.fs1 = sl.s * ROOMT.s / o.size; o.fr1 = sl.r;
   }
   flyIntoTray(o) {
     this.trayItems.push(o);
@@ -2052,7 +2515,7 @@ class GameScene {
     this.updateTrayWarning();
   }
   flightTarget(o) {
-    if (o.fk === FK_BOX) return this.boxDrop(o.fbox);
+    if (o.fk === FK_BOX) return this.slotPos(o);
     if (o.fk === FK_TRAY) { this.tmp.x = traySlotX(o.traySlot, this.traySlots); this.tmp.y = V.L.tray.y; return this.tmp; }
     this.tmp.x = this.pileX(o); this.tmp.y = this.pileY(o); return this.tmp;
   }
@@ -2083,14 +2546,18 @@ class GameScene {
       o.rot = lerp(o.fr0, o.fr1, k);
       if (k >= 1) this.arrive(o);
     } else {
-      const k = Math.min(1, o.ft / 0.16);
-      const d = this.boxDrop(o.fbox);
-      o.x = d.x; o.y = d.y + 48 * E.inQuad(k);
-      o.vs = lerp(o.fs1, o.fs1 * 0.55, k);
-      o.alpha = 1 - k;
+      // lands in its spot (items beyond the spot's visual cap merge into the stack)
+      const sp = this.spots[o.cat], merge = o.slot >= sp.slots.length;
+      const k = Math.min(1, o.ft / 0.14);
+      const d = this.slotPos(o);
+      o.x = d.x; o.y = d.y; o.rot = o.fr1;
+      if (merge) { o.vs = lerp(o.fs1, o.fs1 * 0.6, k); o.alpha = 1 - k; }
       if (k >= 1) {
         o.state = ST_GONE;
         this.removeFlying(o);
+        o.placedAt = sp.cat;
+        if (!merge) { sp.placed.push({ o, sl: sp.slots[o.slot], sp, t0: this.time, baked: false, bx0: 0, by0: 0, bx1: 0, by1: 0 }); this.placedLive++; }
+        else { const last = sp.placed[sp.placed.length - 1]; if (last) { last.t0 = this.time; last.baked = false; this.placedLive++; } }
         this.itemLanded(o.fbox, o);
       }
     }
@@ -2394,6 +2861,7 @@ class GameScene {
       const p = byId[o.id].pop();
       o.ax0 = o.x; o.ay0 = o.y; o.ar0 = o.rot;
       o.cx = p.cx; o.cy = p.cy; o.cr = p.cr; o.fx = p.fx; o.z = zBase + p.z;
+      if (o.rp) { o.rp = false; o.cs = Math.round(o.cs * 0.95); o.size = o.cs * this.curS; }
       o.anim = AN_SHUFFLE; o.at = 0; o.adelay = (i % 9) * 0.015; o.adur = 0.5 + (i % 7) * 0.03; o.alift = rand(40, 170);
       if (o.z > this.topPileZ) this.topPileZ = o.z;
     }
@@ -2503,8 +2971,11 @@ class GameScene {
     Store.packs = Store.packs + packsEarned;
     Sound.play('win');
     const L = V.L;
-    for (let i = 0; i < 4; i++) sparkleBurst(L.cx + rand(-500, 500) * (L.portrait ? 0.6 : 1), L.cy + rand(-200, 250), 10, 160, 52, 0, i * 0.1);
-    wait(this, 0.5, () => this.showWinPopup(r, packsEarned));
+    for (let i = 0; i < 2; i++) sparkleBurst(this.pcx + rand(-400, 400) * (L.portrait ? 0.6 : 1), this.pcy + rand(-100, 100), 8, 140, 50, 0, i * 0.1);
+    // admire the tidy room (every item back in its place) before the popup
+    let k = 0;
+    for (const c in this.spots) { const sp = this.spots[c]; sparkleBurst(roomXToLogical(sp.x + sp.w / 2), roomYToLogical(sp.y + sp.h / 2), 6, 90, 44, 0, 0.1 + 0.07 * k++); }
+    wait(this, 1.6, () => this.showWinPopup(r, packsEarned));
   }
   lose(reason) {
     if (this.phase !== 'playing') return;
@@ -2732,7 +3203,7 @@ class GameScene {
     if (!blocked) {
       // crisp light rim marks "free / on top"
       const ra = revealing ? E.outQuad(rt / REVEAL_DUR) : 1;
-      dsprXY(glowSpr(o.id, sz, RIM_COLOR), x, y, d * 1.09, d * 1.09, o.rot, sx, sy, 0.95 * o.alpha * ra);
+      dsprXY(glowSpr(o.id, sz, RIM_COLOR), x, y, d * 1.09, d * 1.09, o.rot, sx, sy, Tuning.search.rimAlpha * o.alpha * ra);
       if (o.hint || o.hoverK > 0) {
         let ga, col;
         if (o.hint) {
@@ -2766,6 +3237,16 @@ class GameScene {
       ctx.drawImage(roomLayer, px0, py0, pw, ph, px0, py0, pw, ph);
     } else {
       ctx.drawImage(roomLayer, 0, 0);
+    }
+    // items already put back in their spots (static ones are part of the cached layer)
+    for (const c in this.spots) {
+      const pl = this.spots[c].placed;
+      for (let i = 0; i < pl.length; i++) {
+        const e = pl[i];
+        if (!e.baked) continue;
+        if (partial && (e.bx1 < rx0 || e.bx0 > rx1 || e.by1 < ry0 || e.by0 > ry1)) continue;
+        this.drawPlaced(e);
+      }
     }
     const po = this.pileOrder;
     for (let i = 0; i < po.length; i++) {
@@ -2814,6 +3295,18 @@ class GameScene {
         if (bx + r > x1) x1 = bx + r; if (by + r > y1) y1 = by + r;
       }
     }
+    if (this.placedLive > 0) {
+      for (const c in this.spots) {
+        const pl = this.spots[c].placed;
+        for (let i = 0; i < pl.length; i++) {
+          const e = pl[i];
+          if (e.baked || this.time - e.t0 < (e.sp.kind === 'hang' ? 1.5 : 0.36)) continue;
+          e.baked = true; this.placedLive--; must = true;
+          this.placedBounds(e);
+          if (e.bx0 < x0) x0 = e.bx0; if (e.by0 < y0) y0 = e.by0; if (e.bx1 > x1) x1 = e.bx1; if (e.by1 > y1) y1 = e.by1;
+        }
+      }
+    }
     if (this.forceRebuild) { this.forceRebuild = false; this.rebuildWorld(); return; }
     if (must || (want && (!animating || this.time - this.lastRebuild > 0.3))) {
       if ((x1 - x0) * (y1 - y0) > V.L.W * V.L.H * 0.35) this.rebuildWorld();
@@ -2851,6 +3344,7 @@ class GameScene {
       else if (nLive > 0 && nLive < cap && !this.isLifted(o) && this.overlapsLive(o, nLive)) { this.drawPileItem(o, true); buf[nLive++] = o; }
     }
     for (let i = 0; i < nLive; i++) buf[i] = null;
+    if (this.placedLive > 0) for (const c in this.spots) { const pl = this.spots[c].placed; for (let i = 0; i < pl.length; i++) if (!pl[i].baked) this.drawPlaced(pl[i]); }
     // hovered / hinted (lifted) items on top
     for (let i = 0; i < po.length; i++) {
       const o = po[i];
@@ -2884,7 +3378,7 @@ class GameScene {
       if (o.state === ST_TRAY) dsprXY(objSpr(o.id, sz), o.x, o.y, o.size * o.vs, o.size * o.vs, 0, o.fx, 1, 1);
     }
 
-    for (let i = 0; i < 3; i++) this.drawBox(this.boxes[i]);
+    this.drawSpots();
     this.drawCombo();
 
     this.drawUpNext();
@@ -2931,26 +3425,52 @@ class GameScene {
     drawParticles(1);
   }
 
-  drawBox(b) {
-    if (!b.visible) return;
-    const L = V.L, bs = L.boxScale, h = L.boxes[b.i];
-    const w = 300 * bs, hh = 260 * bs;
-    const bob = -4 * bobCurve(this.time + b.i * 0.37, b.bobDur);
-    const x = h[0], y = h[1] + b.oy + bob;
-    let sx = 1, sy = 1;
-    if (squashCurve(this.time - b.sqStart, b.sqA)) { sx = SQX; sy = SQY; }
-    dsprXY(uiSpr(b.closed ? 'box_closed' : 'box_open', w, hh), x, y, w, hh, 0, sx, sy, b.alpha);
-    if (b.label) {
-      if (b.labelVer !== V.version || b.labelFor !== b.label) { b.labelVer = V.version; b.labelFor = b.label; b.labelSize = fitSize(b.label, Math.round(30 * bs + 2), 180 * bs); }
-      const ts = textSpr(b.label, b.labelSize, C.outline, null, 0);
-      dsprXY(ts, x, y + 9 * bs * sy, ts.w, ts.h, 0, sx, sy, b.alpha);
+  placedBounds(e) {
+    const x = roomXToLogical(e.sl.x), y = roomYToLogical(e.sl.y), r = e.sl.s * ROOMT.s * 0.8 + 6;
+    e.bx0 = x - r; e.bx1 = x + r; e.by0 = y - r; e.by1 = y + r;
+  }
+  // an item that has been put back: neat in its spot, by kind (landing / swing animation while live)
+  drawPlaced(e) {
+    const sp = e.sp, sl = e.sl, o = e.o, t = this.time - e.t0;
+    const size = sl.s * ROOMT.s;
+    let x = roomXToLogical(sl.x), y = roomYToLogical(sl.y), rot = sl.r, sx = o.fx, sy = 1;
+    if (sp.kind === 'hang') {
+      const sw = t < 1.5 ? 0.32 * Math.exp(-3 * t) * Math.sin(10 * t) : 0;
+      rot += sw; x += Math.sin(sw) * size * 0.5;
+    } else if (t < 0.3 && squashCurve(t, sp.kind === 'container' ? 0.22 : 0.14)) { sx *= SQX; sy = SQY; y += size * 0.5 * (1 - SQY); }
+    const clip = sp.kind === 'container';
+    if (clip) {
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const cy = V.OY + V.S * roomYToLogical(sp.y + sp.h * 0.65);
+      ctx.beginPath(); ctx.rect(0, 0, canvas.width, cy); ctx.clip();
     }
-    const pw = 150 * bs, ph = 56 * bs;
-    const pop = popCurve(this.time - b.pillStart, 1.3);
-    const py = y + 84 * bs * sy;
-    dsprXY(uiSpr('counter_pill', pw, ph), x, py, pw, ph, 0, sx * pop, sy * pop, b.alpha);
-    const cs = textSpr(b.count, Math.round(35 * bs), C.outline, null, 0);
-    dsprXY(cs, x, py - 1, cs.w, cs.h, 0, sx * pop, sy * pop, b.alpha);
+    dsprXY(objSpr(o.id, this.objPx), x, y, size, size, rot, sx, sy, 1);
+    if (clip) ctx.restore();
+  }
+  // active spots glow softly and carry a floating tag: icon + place name + counter
+  drawSpots() {
+    const L = V.L;
+    for (let i = 0; i < 3; i++) {
+      const b = this.boxes[i];
+      if (!b.visible || !b.cat) continue;
+      const sp = this.spots[b.cat];
+      const a = clamp01(1 + b.oy / L.boxSlide) * b.alpha;
+      if (a <= 0.01) continue;
+      const gx = roomXToLogical(sp.x + sp.w / 2), gy = roomYToLogical(sp.y + sp.h / 2);
+      const gw = sp.w * ROOMT.s + 28, gh = sp.h * ROOMT.s + 28;
+      const pulse = 0.55 + 0.35 * bobCurve(this.time + i * 0.4, 0.8);
+      dspr(spotGlowSpr(Math.round(gw), Math.round(gh)), gx, gy, gw + 24, gh + 24, 0, a * pulse);
+      const tg = this.spotTag(sp), pop = popCurve(this.time - b.pillStart, 1.18);
+      const ts = spotTagSpr(sp.cat, sp.name, b.landed, b.target);
+      const sc = V.portrait ? 0.9 : 1;
+      dspr(ts, tg.x, tg.y, ts.w * pop * sc, ts.h * pop * sc, 0, a);
+    }
+    for (const c in this.spots) {
+      const sp = this.spots[c];
+      if (!sp.done) continue;
+      const t = this.time - sp.doneT, sc = popInCurve(t, 0.2);
+      dspr(checkSpr(), roomXToLogical(sp.x + sp.w) - 6, roomYToLogical(sp.y) + 6, 44 * sc, 44 * sc, 0, 1);
+    }
   }
   drawCombo() {
     const fx = this.comboFx, t = this.time - fx.t0;
@@ -3047,9 +3567,9 @@ class GameScene {
     const w = sp.w, h = sp.h;
     // bubbles live in the band between the tray and the pile so they never hide items;
     // the arrow points toward the item (or up at the tray)
-    const below = c.below;
+    const below = c.ay < L.coachY;
     const by = L.coachY;
-    const bx = Math.min(L.W - w / 2 - 24, Math.max(w / 2 + 24, c.ax));
+    const bx = Math.min(L.W - w / 2 - 24, Math.max(w / 2 + 24, L.W / 2 + (c.ax - L.W / 2) * 0.35));
     const sc = c.sc;
     dspr(sp, bx, by, w * sc, h * sc, 0, c.alpha);
     const px = Math.min(bx + w / 2 - 50, Math.max(bx - w / 2 + 50, c.ax));
@@ -3115,6 +3635,36 @@ function coachArrowSpr() {
     g.fillRect(6, 0, 32, 4);
   });
 }
+function spotGlowSpr(w, h) {
+  return getSprite('sglow' + w + 'x' + h, w + 24, h + 24, (g) => {
+    for (let k = 0; k < 4; k++) {
+      roundRectPath(g, 12 - k * 2.5, 12 - k * 2.5, w + k * 5, h + k * 5, 26 + k * 2);
+      g.lineWidth = 7 - k; g.strokeStyle = 'rgba(255,214,90,' + (0.75 - k * 0.17) + ')'; g.stroke();
+    }
+    roundRectPath(g, 12, 12, w, h, 26); g.fillStyle = 'rgba(255,240,170,0.16)'; g.fill();
+  });
+}
+function spotTagSpr(cat, name, n, t) {
+  const label = name, cnt = n + '/' + t;
+  const lw = Math.min(250, measureText(label, 24) + 4), w = 74 + lw + 86, h = 62;
+  return getSprite('tag:' + cat + ':' + label + ':' + cnt, w + 8, h + 8, (g) => {
+    roundRectPath(g, 4, 4, w, h, 31);
+    g.fillStyle = '#fffaf0'; g.fill(); g.lineWidth = 4; g.strokeStyle = C.outline; g.stroke();
+    const ic = objSpr(iconObject(cat), 80);
+    g.drawImage(ic.cv, 12, 9, 52, 52);
+    const tl = textSpr(label, fitSize(label, 24, 250), C.outline, null, 0);
+    g.drawImage(tl.cv, 70 + lw / 2 - tl.w / 2, 4 + h / 2 - tl.h / 2, tl.w, tl.h);
+    roundRectPath(g, w - 76, 14, 70, 42, 21); g.fillStyle = C.mint; g.fill(); g.lineWidth = 3; g.stroke();
+    const tc = textSpr(cnt, 26, C.outline, null, 0);
+    g.drawImage(tc.cv, w - 41 - tc.w / 2, 35 - tc.h / 2, tc.w, tc.h);
+  });
+}
+function checkSpr() {
+  return getSprite('spotcheck', 44, 44, (g) => {
+    g.beginPath(); g.arc(22, 22, 19, 0, Math.PI * 2); g.fillStyle = C.green; g.fill(); g.lineWidth = 3.5; g.strokeStyle = C.white; g.stroke();
+    g.beginPath(); g.moveTo(12, 23); g.lineTo(19, 30); g.lineTo(32, 15); g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+  });
+}
 function vignetteSpr() {
   return getSprite('vignette', 192, 120, (g) => {
     const gr = g.createRadialGradient(96, 64, 30, 96, 64, 120);
@@ -3177,10 +3727,10 @@ function popupHover(p, x, y) {
 }
 // "How to play": 4 short illustrated steps (each baked into one sprite)
 const HOWTO = [
-  ['Tap items on top', 'to sort them into their box'],
+  ['Tap items on top', 'they go back where they belong'],
   ['Items underneath are locked', 'dig: clear the ones on top first'],
-  ['Fill each box', 'a new box opens when one is full'],
-  ['No box for it yet?', 'it waits in the tray \u2014 don\u2019t fill it up']
+  ['Glowing spots are open', 'fill one and the next place lights up'],
+  ['Its place isn\u2019t open yet?', 'it waits in the tray \u2014 don\u2019t fill it up']
 ];
 function howToSpr(i) {
   return getSprite('howto' + i, 372, 196, (g, w, h) => {
@@ -3913,6 +4463,7 @@ window.__tidy = {
         boxes: g.boxes.map(b => ({ cat: b.cat, landed: b.landed, reserved: b.reserved, state: b.state, closed: b.closed })),
         pile: g.onPile, free: g.freeCount, blocked, left: g.leftCount, minFreeShare: g.minFreeShare,
         upNext: g.nextCi >= 0 ? g.level.cats[g.nextCi] : null, flying: g.flying.length, settled,
+        spots: Object.keys(g.spots).map(c => { const sp = g.spots[c]; return { cat: c, name: sp.name, kind: sp.kind, auto: sp.auto, landed: sp.landed, total: sp.total, shown: sp.placed.length, done: sp.done }; }),
         daily: !!g.daily, packsReward: g.level.rewardCount, lucky: g.lucky ? { idx: g.lucky.idx, id: g.lucky.id, state: ['pile', 'flying', 'tray', 'box'][g.lucky.state] } : null,
         dim: +g.dimShown.toFixed(3), savedAt: g.savedFx.t0, time: g.time, solverPeak: g.level.solverPeak, layers: g.level.layers, mounds: g.level.mounds,
         combo: g.combo, trayPeak: g.trayPeak, boostersUsed: g.boostersUsed, stars: g.stars || 0, revealAll: g.revealAll,
@@ -3979,7 +4530,7 @@ window.__tidy = {
   itemState(idx) {
     if (scene.name !== 'game') return null;
     const o = scene.items[idx];
-    return o ? { id: o.id, cat: o.cat, state: ['pile', 'flying', 'tray', 'box'][o.state], landedIn: o.landedIn || null } : null;
+    return o ? { id: o.id, cat: o.cat, state: ['pile', 'flying', 'tray', 'box'][o.state], landedIn: o.landedIn || null, placedAt: o.placedAt || null } : null;
   },
   perf: () => PERF.stats(),
   perfReset: () => PERF.reset(),
