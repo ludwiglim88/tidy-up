@@ -63,30 +63,30 @@ const CONTENT = {
   },
   never_together: [["plushies", "toys"], ["snacks", "desserts"], ["drinks", "coffee"], ["decor", "vases"]],
   themes: [
-    ["bedroom", "Cozy Bedroom", ["plushies", "books", "hair_accessories", "balls", "clothes", "shoes", "gadgets", "decor", "stationery", "winter", "reading", "party", "pet_supplies"]],
-    ["kitchen", "Kitchen", ["kitchenware", "cutlery", "fruits", "vegetables", "bread", "drinks", "snacks", "groceries", "decor", "laundry", "flowers"]],
-    ["living_room", "Living Room", ["gadgets", "books", "decor", "balls", "plushies", "snacks", "drinks", "instruments", "clothes", "reading", "pet_supplies", "party", "winter"]],
-    ["canteen", "School Canteen", ["meals", "cutlery", "drinks", "fruits", "desserts", "bread", "school", "stationery", "sports", "balls", "groceries", "reading", "party"]],
-    ["bookstore", "Bookstore", ["books", "reading", "stationery", "coffee", "decor", "art_supplies", "school", "gadgets", "plushies", "desserts", "space", "flowers"]],
-    ["bakery", "Bakery", ["bread", "desserts", "coffee", "kitchenware", "cutlery", "fruits", "groceries", "flowers", "party", "stationery", "reading", "laundry", "decor"]],
-    ["classroom", "Classroom", ["school", "stationery", "books", "art_supplies", "balls", "drinks", "fruits", "reading", "space", "plushies", "sports", "meals", "instruments"]],
-    ["toy_shop", "Toy Shop", ["toys", "balls", "space", "party", "art_supplies", "instruments", "snacks", "books", "clothes", "shoes", "hair_accessories", "sports", "school"]],
-    ["garden", "Garden", ["flowers", "garden_tools", "vegetables", "fruits", "vases", "pet_supplies", "drinks", "balls", "camping", "sunwear", "seaside", "tools", "meals"]],
-    ["beach", "Beach", ["seaside", "sunwear", "balls", "drinks", "fruits", "toys", "desserts", "meals", "bath", "camping", "sports", "party", "shoes"]],
-    ["bathroom", "Bathroom", ["bath", "hair_accessories", "laundry", "toys", "decor", "clothes", "shoes", "drinks", "reading", "winter", "sunwear", "pet_supplies"]],
-    ["cafe", "Café", ["coffee", "desserts", "bread", "cutlery", "books", "flowers", "gadgets", "reading", "vases", "stationery", "party", "groceries", "winter"]],
-    ["supermarket", "Supermarket", ["groceries", "fruits", "vegetables", "drinks", "snacks", "bread", "kitchenware", "laundry", "party", "bath", "pet_supplies", "stationery", "decor", "garden_tools"]],
-    ["music_room", "Music Room", ["instruments", "gadgets", "books", "drinks", "decor", "clothes", "plushies", "stationery", "reading", "party", "snacks", "winter"]],
-    ["art_studio", "Art Studio", ["art_supplies", "stationery", "vases", "flowers", "coffee", "gadgets", "clothes", "reading", "plushies", "books", "party", "school"]],
-    ["campsite", "Campsite", ["camping", "meals", "drinks", "clothes", "winter", "tools", "fruits", "balls", "garden_tools", "sunwear", "snacks", "reading", "instruments"]],
-    ["pet_shop", "Pet Shop", ["pet_supplies", "balls", "plushies", "drinks", "snacks", "decor", "laundry", "hair_accessories", "garden_tools", "bath", "clothes", "fruits"]],
-    ["laundry_room", "Laundry Room", ["laundry", "clothes", "shoes", "winter", "bath", "sports", "hair_accessories", "plushies", "drinks", "snacks", "reading", "sunwear", "pet_supplies"]],
-    ["gym", "Gym", ["sports", "balls", "drinks", "shoes", "clothes", "gadgets", "fruits", "bath", "meals", "laundry", "sunwear", "hair_accessories", "winter"]],
-    ["flower_shop", "Flower Shop", ["flowers", "vases", "garden_tools", "party", "coffee", "reading", "stationery", "sunwear", "desserts", "art_supplies"]],
-    ["workshop", "Garage Workshop", ["tools", "camping", "gadgets", "drinks", "sports", "toys", "space", "garden_tools", "meals", "reading", "laundry", "art_supplies", "sunwear"]],
-    ["winter_cabin", "Winter Cabin", ["winter", "coffee", "books", "plushies", "camping", "desserts", "instruments", "decor", "clothes", "shoes", "reading", "pet_supplies", "party"]],
-    ["birthday_party", "Birthday Party", ["party", "desserts", "drinks", "balls", "toys", "instruments", "gadgets", "fruits", "hair_accessories", "clothes", "art_supplies", "space"]],
-    ["space_camp", "Space Camp", ["space", "gadgets", "books", "toys", "reading", "drinks", "snacks", "stationery", "camping", "sports", "school", "meals", "winter"]],
+    ["bedroom", "Cozy Bedroom", ["plushies", "books", "hair_accessories", "clothes", "shoes", "gadgets", "decor", "stationery", "balls"]],
+    ["kitchen", "Kitchen", ["kitchenware", "cutlery", "fruits", "vegetables", "bread", "drinks", "snacks", "groceries"]],
+    ["living_room", "Living Room", ["gadgets", "books", "decor", "plushies", "snacks", "drinks", "instruments", "reading"]],
+    ["canteen", "School Canteen", ["meals", "cutlery", "drinks", "fruits", "desserts", "bread", "school"]],
+    ["bookstore", "Bookstore", ["books", "reading", "stationery", "coffee", "art_supplies", "school", "decor"]],
+    ["bakery", "Bakery", ["bread", "desserts", "coffee", "kitchenware", "cutlery", "fruits", "groceries"]],
+    ["classroom", "Classroom", ["school", "stationery", "books", "art_supplies", "reading", "balls", "fruits"]],
+    ["toy_shop", "Toy Shop", ["toys", "balls", "space", "party", "art_supplies", "instruments", "gadgets"]],
+    ["garden", "Garden", ["flowers", "garden_tools", "vegetables", "fruits", "vases", "pet_supplies", "sunwear"]],
+    ["beach", "Beach", ["seaside", "sunwear", "balls", "drinks", "fruits", "toys", "desserts", "meals"]],
+    ["bathroom", "Bathroom", ["bath", "hair_accessories", "laundry", "toys", "clothes", "decor", "shoes"]],
+    ["cafe", "Café", ["coffee", "desserts", "bread", "cutlery", "books", "flowers", "reading"]],
+    ["supermarket", "Supermarket", ["groceries", "fruits", "vegetables", "drinks", "snacks", "bread", "laundry", "bath", "pet_supplies"]],
+    ["music_room", "Music Room", ["instruments", "gadgets", "books", "drinks", "decor", "reading", "stationery"]],
+    ["art_studio", "Art Studio", ["art_supplies", "stationery", "vases", "flowers", "coffee", "clothes", "reading"]],
+    ["campsite", "Campsite", ["camping", "meals", "drinks", "clothes", "winter", "tools", "fruits", "sunwear"]],
+    ["pet_shop", "Pet Shop", ["pet_supplies", "balls", "plushies", "bath", "snacks", "laundry"]],
+    ["laundry_room", "Laundry Room", ["laundry", "clothes", "shoes", "winter", "bath", "sports", "hair_accessories"]],
+    ["gym", "Gym", ["sports", "balls", "drinks", "shoes", "clothes", "gadgets", "fruits", "bath"]],
+    ["flower_shop", "Flower Shop", ["flowers", "vases", "garden_tools", "party", "coffee", "sunwear"]],
+    ["workshop", "Garage Workshop", ["tools", "camping", "gadgets", "drinks", "sports", "garden_tools"]],
+    ["winter_cabin", "Winter Cabin", ["winter", "coffee", "books", "plushies", "camping", "desserts", "instruments", "decor"]],
+    ["birthday_party", "Birthday Party", ["party", "desserts", "drinks", "balls", "toys", "instruments", "gadgets", "fruits"]],
+    ["space_camp", "Space Camp", ["space", "gadgets", "books", "toys", "reading", "drinks", "snacks", "camping"]],
   ]
 };
 // @@CONTENT-END
@@ -204,48 +204,57 @@ const shuffled = (arr, rng) => swiftShuffle(arr.slice(), rng);
 // items each, a fresh random (solver-checked) layout on every attempt.
 // ---------------------------------------------------------------------------
 const Tuning = {
-  maxLevel: 100, pileCap: 180, maxBoxesPerCat: 3,
-  sizeMax: 150, sizeMin: 100, sizeJitter: 0.12, maxRotation: 35 * Math.PI / 180,
-  bigMessReward: 3, normalReward: 1, failuresBeforeHelp: 3,
-  blockThreshold: 0.12, minFreeShare: 0.15, solverTries: 20, maxTray: 4, earlyTray: 2,
+  maxLevel: 100, pileCap: 200, minBoxesPerCat: 2, maxBoxesPerCat: 5,
+  sizeMax: 138, sizeMin: 110, sizeJitter: 0.12, maxRotation: 35 * Math.PI / 180,
+  bigMessReward: 3, fifthReward: 1, normalReward: 0, dailyReward: 2, failuresBeforeHelp: 3,
+  blockThreshold: 0.12, minFreeShare: 0.10, solverTries: 40, maxTray: 4,
   t(n) { const c = Math.min(Math.max(n, 1), 100); return (c - 1) / 99; },
   lerp(a, b, t) { return a + (b - a) * Math.min(1, Math.max(0, t)); },
   isBigMess(n) { return n % 10 === 0; },
-  // C: level 1 -> 7, levels 2-3 -> 8, then +1 every 5 levels (capped by the theme pool)
-  categories(n) { return n <= 1 ? 7 : n <= 3 ? 8 : 8 + Math.floor((n - 3) / 5); },
+  // v3: every category of the theme from level 1 (one or two fewer on levels 1-3)
+  dropCats(n) { return n <= 1 ? 2 : n <= 3 ? 1 : 0; },
   itemsPerBox(n) { return n <= 10 ? 3 : n <= 40 ? 4 : 5; },
-  // boxes per category: 1 early, 1-2 later (spread so max - min <= 1)
-  avgBoxes(n) { return 1 + 1.3 * this.t(n); },
-  blockedTarget(n, big, easier) {
-    let b = 0.35 + 0.20 * this.t(n);
-    if (big) b += 0.04;
-    if (easier) b -= 0.08;
-    return Math.min(0.55, Math.max(0.27, b));
+  // target pile size: L1 ~45, L5 ~60, L10 ~90, L25 ~130, L50 ~165, L100 200
+  pileTarget(n) {
+    const P = [[1, 45], [5, 60], [10, 90], [25, 130], [50, 165], [100, 200]];
+    for (let i = 1; i < P.length; i++) if (n <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (n - P[i - 1][0]) / (P[i][0] - P[i - 1][0]);
+    return 200;
   },
-  isEarly(n) { return n <= 3; }
+  // 55% -> 70% of the pile starts blocked
+  blockedTarget(n, big, easier) {
+    let b = 0.55 + 0.15 * this.t(n);
+    if (big) b += 0.03;
+    if (easier) b -= 0.10;
+    return Math.min(0.72, Math.max(0.4, b));
+  },
+  layers(count, easier) { return Math.max(3, Math.min(7, 4 + Math.floor((count - 45) / 50)) - (easier ? 1 : 0)); },
+  mounds(count) { return count < 80 ? 2 : count < 140 ? 3 : 4; },
+  // the greedy solver should need the tray: peak 2-3 early, 3-4 later
+  peakTarget(n) { return n <= 10 ? 2 : 3; },
+  packReward(n) { return this.isBigMess(n) ? this.bigMessReward : n % 5 === 0 ? this.fifthReward : this.normalReward; }
 };
 // canonical pile area (shared by both orientations, scaled to the room's floor band)
 const PILE_HMAX = 300, PILE_ASPECT = 2.3;
 
-// Categories from the theme pool only (never_together respected), boxes spread evenly,
-// variants mixed randomly. rng is per attempt.
-function levelComposition(n, rng) {
-  const theme = themeOf(n), big = Tuning.isBigMess(n);
+// v3 composition: all on-theme categories, B = 2..5 boxes each (max - min <= 1),
+// pile ~ pileTarget(n), variants mixed randomly. rng is per attempt.
+function levelComposition(n, rng, theme) {
+  const big = Tuning.isBigMess(n);
   const T = Tuning.itemsPerBox(n);
-  const want = Tuning.categories(n);
   const pool = shuffled(theme.pool, rng);
   const cats = [];
   for (const id of pool) {
-    if (cats.length >= want) break;
     if (!CAT_BY_ID[id] || cats.indexOf(id) >= 0) continue;
     const bad = NEVER[id];
     if (bad && cats.some(c => bad.indexOf(c) >= 0)) continue;
     cats.push(id);
   }
+  const drop = Math.min(Tuning.dropCats(n), Math.max(0, cats.length - 4));
+  cats.length = cats.length - drop;
   const C = cats.length;
-  let total = Math.round(C * Tuning.avgBoxes(n));
-  if (big) total += C;
-  total = Math.max(C, Math.min(total, C * Tuning.maxBoxesPerCat, Math.floor(Tuning.pileCap / T)));
+  let target = Tuning.pileTarget(n) * (big ? 1.15 : 1);
+  let total = Math.round(Math.min(Tuning.pileCap, target) / T);
+  total = Math.max(C * Tuning.minBoxesPerCat, Math.min(total, C * Tuning.maxBoxesPerCat, Math.floor(Tuning.pileCap / T)));
   const base = Math.floor(total / C), extra = total - base * C;
   const order = [];
   for (let i = 0; i < C; i++) order.push(i);
@@ -257,7 +266,6 @@ function levelComposition(n, rng) {
     const vars = CAT_BY_ID[cats[ci]].variants;
     for (let k = 0; k < boxesPer[ci] * T; k++) items.push({ id: vars[rng.bounded(vars.length)], ci });
   }
-  // random tie-break order for the box choice (shared by game and solver)
   const tie = [];
   for (let i = 0; i < C; i++) tie.push(i);
   swiftShuffle(tie, rng);
@@ -312,11 +320,11 @@ function gauss(rng) {
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-// Messy pile over the WHOLE floor: several small heaps scattered across the floor area
-// plus loose items, categories interleaved (round-robin) so heaps mix categories, random
-// z inside each heap. The heap spread is calibrated so the share of blocked items lands
-// near the level's target.
-function buildPile(items, target, baseSize, rng) {
+// v3 pile: 2-4 big mounds on the floor, K layers each (lower layers wide, upper layers
+// towards the top of the mound), categories interleaved round-robin, random z inside a
+// layer. The mound radius is calibrated so ~55-70% of the items start blocked.
+function buildPile(items, target, baseSize, rng, K, M, band) {
+  if (band === undefined) band = 2.4;
   const n = items.length;
   const HX = PILE_HMAX * PILE_ASPECT, HY = PILE_HMAX;
   const P = new Array(n);
@@ -324,67 +332,81 @@ function buildPile(items, target, baseSize, rng) {
     P[i] = { id: items[i].id, ci: items[i].ci,
       cs: Math.round(baseSize * rng.range(1 - Tuning.sizeJitter, 1 + Tuning.sizeJitter)),
       cr: rng.range(-1, 1) * Tuning.maxRotation, fx: rng.unit() < 0.5 ? -1 : 1,
-      ux: 0, uy: 0, gx: 0, gy: 0, heap: -1, rz: rng.unit(), cx: 0, cy: 0, z: 0, si: i, blockers: 0, covers: [] };
+      mound: 0, layer: 0, ang: 0, rad: 0, cx: 0, cy: 0, z: 0, si: i, blockers: 0, covers: [] };
   }
-  // interleave categories: round-robin over categories in random order
-  const byCat = [];
-  for (const p of P) (byCat[p.ci] = byCat[p.ci] || []).push(p);
-  const lists = byCat.filter(Boolean);
-  swiftShuffle(lists, rng);
-  for (const l of lists) swiftShuffle(l, rng);
-  const seq = [];
-  for (let more = true; more;) {
-    more = false;
-    for (const l of lists) if (l.length) { seq.push(l.pop()); more = true; }
+  // depth banding: each category gets a random depth rank, items are ordered bottom->top
+  // by rank + noise (band ~2.4 categories wide), so every layer mixes 2-3 categories and
+  // the categories of open boxes regularly have to be dug out
+  const C = 1 + P.reduce((m, p) => Math.max(m, p.ci), 0);
+  const rank = [];
+  for (let i = 0; i < C; i++) rank.push(i);
+  swiftShuffle(rank, rng);
+  for (const p of P) p.key = rank[p.ci] + rng.unit() * band;
+  const seq = P.slice().sort((a, b) => a.key - b.key);
+  // mound centres spread across the floor
+  M = Math.max(1, M);
+  const mx = [], my = [], mw = [];
+  for (let m = 0; m < M; m++) {
+    const fx = M === 1 ? 0 : -0.62 + 1.24 * m / (M - 1);
+    mx.push((fx + rng.range(-0.08, 0.08)) * HX);
+    my.push(rng.range(-0.22, 0.22) * HY * (M > 2 ? 1.4 : 1) * (m % 2 ? 1 : -1));
+    mw.push(rng.range(0.85, 1.15));
   }
-  // heap centres spread over the floor (best candidate)
-  const H = Math.max(5, Math.min(26, Math.round(n / 4.5)));
-  const hx = [], hy = [];
-  for (let h = 0; h < H; h++) {
-    let bx = 0, by = 0, best = -1;
-    for (let c = 0; c < 16; c++) {
-      const x = rng.range(-0.86, 0.86) * HX, y = rng.range(-0.78, 0.78) * HY;
-      let md = 1e18;
-      for (let q = 0; q < hx.length; q++) { const dx = hx[q] - x, dy = (hy[q] - y) * PILE_ASPECT * 0.8; md = Math.min(md, dx * dx + dy * dy); }
-      if (md > best) { best = md; bx = x; by = y; }
-    }
-    hx.push(bx); hy.push(by);
-  }
-  // assign: consecutive round-robin items go to different heaps; ~18% loose items
-  const loose = n < 40 ? 0.3 : 0.18;
+  const wsum = mw.reduce((a, b) => a + b, 0);
+  // assign items to mounds (weighted, consecutive seq items to different mounds) and layers
+  const cnt = new Array(M).fill(0);
   for (let k = 0; k < seq.length; k++) {
-    const p = seq[k];
-    if (rng.unit() < loose) { p.heap = -1; p.ux = rng.range(-0.92, 0.92) * HX; p.uy = rng.range(-0.88, 0.88) * HY; }
-    else { p.heap = k % H; p.gx = gauss(rng); p.gy = gauss(rng); }
+    let best = 0, bestNeed = -1e9;
+    for (let m = 0; m < M; m++) { const need = mw[m] / wsum * (k + 1) - cnt[m] + rng.unit() * 0.3; if (need > bestNeed) { bestNeed = need; best = m; } }
+    seq[k].mound = best; cnt[best]++;
   }
-  // z: heaps interleave freely; inside a heap the order is random
+  const perMound = [];
+  for (let m = 0; m < M; m++) perMound.push([]);
+  for (const p of seq) perMound[p.mound].push(p);
+  K = Math.max(1, K);
+  for (let m = 0; m < M; m++) {
+    const L = perMound[m];
+    for (let k = 0; k < L.length; k++) {
+      const p = L[k];
+      p.layer = Math.min(K - 1, Math.floor(k * K / L.length));
+      // a heap: lower layers wide, upper layers towards the middle
+      const spread = 1 - 0.62 * p.layer / Math.max(1, K - 1);
+      p.ang = rng.range(0, Math.PI * 2);
+      p.rad = Math.sqrt(rng.unit()) * spread;
+    }
+  }
+  // z: by layer (all mounds), random inside a layer
+  for (const p of P) p.rz = p.layer + rng.unit() * 0.98;
   const sorted = P.slice().sort((a, b) => a.rz - b.rz);
   for (let r = 0; r < n; r++) { sorted[r].z = 10 + r * 2; sorted[r].si = r; }
-  const place = (sigma) => {
+  const place = (R) => {
     for (const p of sorted) {
-      if (p.heap < 0) { p.cx = p.ux; p.cy = p.uy; continue; }
-      p.cx = Math.max(-HX, Math.min(HX, hx[p.heap] + p.gx * sigma * 1.35));
-      p.cy = Math.max(-HY, Math.min(HY, hy[p.heap] + p.gy * sigma));
+      const s = R * mw[p.mound];
+      const rx = s * 1.45, ry = Math.min(s * 0.62, HY * 0.92);
+      let x = mx[p.mound] + Math.cos(p.ang) * p.rad * rx, y = my[p.mound] * Math.min(1, ry / HY) + Math.sin(p.ang) * p.rad * ry;
+      if (x > HX) x = 2 * HX - x; else if (x < -HX) x = -2 * HX - x;
+      p.cx = Math.max(-HX, Math.min(HX, x)); p.cy = Math.max(-HY, Math.min(HY, y));
     }
   };
-  const evalS = (sigma) => {
-    place(sigma);
+  const evalR = (R) => {
+    place(R);
     computeBlocking(sorted);
     let b = 0;
     for (let i = 0; i < n; i++) if (sorted[i].blockers > 0) b++;
     return b / n;
   };
-  let lo = 18, hi = 150, bestS = hi, bestErr = 9;
-  for (let it = 0; it < 8; it++) {
+  const Rmax = HX * 0.75, Rmin = 60;
+  let lo = Rmin, hi = Rmax, bestR = hi, bestErr = 9;
+  for (let it = 0; it < 7; it++) {
     const mid = it === 0 ? hi : (lo + hi) / 2;
-    const f = evalS(mid);
+    const f = evalR(mid);
     const err = Math.abs(f - target);
-    if (err < bestErr) { bestErr = err; bestS = mid; }
+    if (err < bestErr) { bestErr = err; bestR = mid; }
     if (it === 0 && f >= target) break;
     if (f > target) lo = mid; else hi = mid;
   }
-  const frac = evalS(bestS);
-  // no same-object item stacked directly on another: swap the upper one's spot away
+  evalR(bestR);
+  // no identical items stacked directly: move the upper one to another item's spot
   for (let pass = 0; pass < 3; pass++) {
     let fixed = false;
     for (const B of sorted) {
@@ -401,19 +423,20 @@ function buildPile(items, target, baseSize, rng) {
   }
   let blocked = 0;
   for (const p of sorted) if (p.blockers > 0) blocked++;
-  return { P: sorted, sigma: bestS, frac: blocked / n, targetFrac: frac };
+  return { P: sorted, sigma: bestR, frac: blocked / n };
 }
 
 // Shared rules (game AND headless solver use them, so both agree exactly)
-// Next box category: (1) most items in the tray, (2) most free items on the floor,
-// (3) most items remaining; ties -> per-attempt random order (tieRank). -1 if none.
+// Next box category (v3, tuned for tension): (1) most items in the tray, (2) most items
+// remaining (buried ones included -> boxes ask you to dig), (3) most free items;
+// ties -> per-attempt random order (tieRank). -1 if none.
 function chooseCat(nc, boxesLeft, openCis, tray, free, rem, tieRank) {
   let best = -1;
   for (let ci = 0; ci < nc; ci++) {
     if (boxesLeft[ci] <= 0) continue;
     if (openCis[0] === ci || openCis[1] === ci || openCis[2] === ci) continue;
     if (best < 0) { best = ci; continue; }
-    const d = (tray[ci] - tray[best]) || (free[ci] - free[best]) || (rem[ci] - rem[best]) || (tieRank[best] - tieRank[ci]);
+    const d = (tray[ci] - tray[best]) || (rem[ci] - rem[best]) || (free[ci] - free[best]) || (tieRank[best] - tieRank[ci]);
     if (d > 0) best = ci;
   }
   return best;
@@ -491,37 +514,46 @@ function solvePile(P, comp, trayCap) {
   return { ok: true, peak, steps, minFreeShare };
 }
 
-// attempt: any integer; every play / retry passes a fresh random one
-function makeLevel(number, easier, attempt) {
+// attempt: any integer; every play / retry passes a fresh random one.
+// opts.themeIndex / opts.daily: daily tidy (theme by date, tuning of level n)
+function makeLevel(number, easier, attempt, opts) {
   const n = Math.min(Math.max(1, number), Tuning.maxLevel);
-  const big = Tuning.isBigMess(n);
+  const daily = !!(opts && opts.daily);
+  const big = !daily && Tuning.isBigMess(n);
+  const theme = opts && opts.themeIndex !== undefined ? THEMES[opts.themeIndex % THEMES.length] : themeOf(n);
   const seed = n * 1000003 + 0xC0FFEE + ((attempt >>> 0) % 1000000) * 7907;   // exact (< 2^53)
   const rng = new SeededRNG(seed);
-  const comp = levelComposition(n, rng);
+  const comp = levelComposition(n, rng, theme);
   const count = comp.items.length;
-  const baseSize = Tuning.lerp(Tuning.sizeMax, Tuning.sizeMin, (count - 20) / 150);
-  const trayCap = Tuning.isEarly(n) ? Tuning.earlyTray : Tuning.maxTray;
+  const baseSize = Tuning.lerp(Tuning.sizeMax, Tuning.sizeMin, (count - 45) / 155);
+  const trayCap = Tuning.maxTray;
+  const want = Tuning.peakTarget(n);
   let target = Tuning.blockedTarget(n, big, easier);
-  let retries = 0, pile = null, sol = null, relaxed = 0;
+  const K = Tuning.layers(count, easier), M = Tuning.mounds(count);
+  let retries = 0, pile = null, sol = null, best = null, bestSol = null, relaxed = 0;
   const t0 = (typeof performance !== 'undefined') ? performance.now() : 0;
-  for (let relax = 0; relax < 4 && !(sol && sol.ok); relax++) {
+  // re-roll until solvable with 4 slots; prefer layouts where the greedy needs the tray
+  for (let relax = 0; relax < 4 && !best; relax++) {
     relaxed = relax;
     for (let t = 0; t < Tuning.solverTries; t++) {
-      pile = buildPile(comp.items, target, baseSize, new SeededRNG(seed + 104729 * (retries + 1)));
+      pile = buildPile(comp.items, target, baseSize, new SeededRNG(seed + 104729 * (retries + 1)), K, M, (n <= 10 ? 1.8 : 2.4) + 0.2 * retries);
       sol = solvePile(pile.P, comp, trayCap);
-      if (sol.ok) break;
       retries++;
+      if (sol.ok && (!bestSol || sol.peak > bestSol.peak)) { best = pile; bestSol = sol; }
+      if (bestSol && bestSol.peak >= want) break;
+      if (bestSol && t >= (n <= 10 ? 15 : 5)) break;     // keep generation fast: take the best seen
     }
-    if (!sol.ok) target = Math.max(0.2, target - 0.08);   // relax depth
+    if (!best) target = Math.max(0.3, target - 0.08);   // relax depth
   }
-  const theme = comp.theme;
+  if (!best) { best = pile; bestSol = sol; }
   return {
-    number: n, attempt, theme, room: theme.id, roomTitle: theme.title, cats: comp.cats, boxesPer: comp.boxesPer, tieRank: comp.tieRank,
-    target: comp.T, totalBoxes: comp.total, itemCount: count, pile: pile.P, H: PILE_HMAX, aspect: PILE_ASPECT, sigma: pile.sigma,
-    blockedFrac: pile.frac, blockedTarget: target, retries, relaxed, solved: sol.ok,
-    solverPeak: sol.peak, solverMinFreeShare: sol.minFreeShare, trayCap,
+    number: n, attempt, daily, theme, room: theme.id, roomTitle: theme.title, cats: comp.cats, boxesPer: comp.boxesPer, tieRank: comp.tieRank,
+    target: comp.T, totalBoxes: comp.total, itemCount: count, pile: best.P, H: PILE_HMAX, aspect: PILE_ASPECT, sigma: best.sigma,
+    blockedFrac: best.frac, blockedTarget: target, layers: K, mounds: M, retries: retries - 1, relaxed, solved: bestSol.ok,
+    solverPeak: bestSol.peak, solverMinFreeShare: bestSol.minFreeShare, trayCap, peakWanted: want,
+    lucky: Math.floor(rng.unit() * count),
     genMs: (typeof performance !== 'undefined') ? performance.now() - t0 : 0,
-    isBigMess: big, isEasier: !!easier, rewardCount: big ? Tuning.bigMessReward : Tuning.normalReward, seed
+    isBigMess: big, isEasier: !!easier, rewardCount: daily ? Tuning.dailyReward : Tuning.packReward(n), seed
   };
 }
 const newAttempt = () => Math.floor(Math.random() * 999983) + 1;
@@ -583,12 +615,34 @@ const Store = (() => {
       for (const b of BOOSTERS) del('booster.' + b.key);
       del('packs');
       for (const k in COACH) del('coach.' + k);
+      del('daily.last'); del('daily.streak');
     },
+    get dailyLast() { return raw('daily.last') || ''; },
+    set dailyLast(v) { put('daily.last', v); },
+    get dailyStreak() { return Math.max(0, int('daily.streak', 0)); },
+    set dailyStreak(v) { put('daily.streak', Math.max(0, v)); },
     coachSeen(k) { return raw('coach.' + k) === '1'; },
     setCoachSeen(k) { put('coach.' + k, '1'); }
   };
 })();
 
+// local calendar day key, offset in days (0 = today)
+function dayKey(off) {
+  const d = new Date(); d.setDate(d.getDate() + (off || 0));
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function dayNumber() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+// room collection: a theme's visits are the levels that use it
+function roomVisits(ti) { const v = []; for (let n = ti + 1; n <= Tuning.maxLevel; n += THEMES.length) v.push(n); return v; }
+function roomCleared(ti) { return roomVisits(ti).some(n => Store.stars(n) > 0); }
+function roomStars(ti) { return roomVisits(ti).map(n => Store.stars(n)); }
+function roomGold(ti) { const st = roomStars(ti); return st.filter(x => x > 0).length >= 4 && st.reduce((a, b) => a + b, 0) >= 10; }
+function roomsTidied() { let c = 0; for (let i = 0; i < THEMES.length; i++) if (roomCleared(i)) c++; return c; }
+function dailyInfo() {
+  const dn = dayNumber();
+  const lvl = Math.min(40, Math.max(8, Store.unlockedLevel));
+  return { day: dayKey(0), seed: dn % 1000000, themeIndex: dn % THEMES.length, level: lvl };
+}
 function rollPack() {
   const res = [];
   for (let i = 0; i < 3; i++) res.push(Math.random() < 0.30 ? B_EXTRA : Math.floor(Math.random() * 4));
@@ -664,6 +718,8 @@ const Sound = {
       }
       case 'thud': this.tone(160, 82, 0.14, 'sine', 0.42); this.hiss(0.09, 420, 180, 0.12); break;
       case 'reveal': this.tone(1480, 1980, 0.1, 'sine', 0.07); break;
+      case 'heartbeat': this.tone(70, 52, 0.13, 'sine', 0.5); this.tone(66, 50, 0.15, 'sine', 0.38, 0.2); break;
+      case 'phew': this.tone(880, 660, 0.25, 'sine', 0.16); this.tone(1318.5, 1318.5, 0.35, 'triangle', 0.1, 0.18); this.tone(1760, 1760, 0.4, 'sine', 0.07, 0.3); break;
       case 'sweep': {
         this.hiss(0.9, 500, 3200, 0.14);
         const seq = [1046.5, 1318.5, 1568, 2093, 2637];
@@ -767,7 +823,8 @@ const LAYOUT_L = {
   boosterPos(i) { return [1845, 172 + 128 * i]; },
   pileC: { x: 915, y: 812, hw: 800, hh: 296 }, // canonical pile -> screen (canvas y-down)
   toast: { x: 960, y: 510 }, banner: { x: 960, y: 680 }, veilH: 440, cx: 960, cy: 600,
-  menu: { logo: [960, 160], play: [470, 500], packs: [470, 900], grid: [1310, 700] }
+  menu: { logo: [960, 160], play: [470, 500], packs: [470, 900], grid: [1310, 700], rooms: [345, 1122], daily: [595, 1122] },
+  rooms: { cols: 6, sx: 285, sy: 232, y0: 345, title: [960, 120], back: [190, 120] }
 };
 const LAYOUT_P = {
   W: 1200, H: 1920, portrait: true,
@@ -780,7 +837,8 @@ const LAYOUT_P = {
   boosterPos(i) { return [530 + 150 * i, 1756]; },
   pileC: { x: 600, y: 1118, hw: 545, hh: 470 },
   toast: { x: 600, y: 650 }, banner: { x: 600, y: 1000 }, veilH: 610, cx: 600, cy: 960,
-  menu: { logo: [600, 200], play: [600, 450], packs: [600, 1722], grid: [600, 1100] }
+  menu: { logo: [600, 200], play: [600, 450], packs: [600, 1722], grid: [600, 1100], rooms: [178, 1722], daily: [1022, 1722] },
+  rooms: { cols: 4, sx: 285, sy: 245, y0: 380, title: [600, 150], back: [600, 1845] }
 };
 
 const V = {
@@ -1055,6 +1113,18 @@ function glowSpr(id, size, color) {
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = color;
     g.fillRect(0, 0, pw, ph);
+  }));
+}
+// free item = light rim + item composed into ONE sprite (one draw per baked item)
+const RIMC_KEY = 1.09;
+function rimSpr(id, size) {
+  const w = size * RIMC_KEY;
+  return lookup2(DIMC, id, size, 1) || store2(DIMC, id, size, 1, renderSprite(w, w, (g, ww, hh, pw, ph) => {
+    const glow = glowSpr(id, size, '#fffaf0'), base = objSpr(id, size);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 0.95; g.drawImage(glow.cv, 0, 0, pw, ph);
+    g.globalAlpha = 1; const inset = pw * (1 - 1 / RIMC_KEY) / 2;
+    g.drawImage(base.cv, inset, inset, pw - inset * 2, ph - inset * 2);
   }));
 }
 // darker (72%) + slightly desaturated copy for blocked items (pre-rendered once)
@@ -1459,7 +1529,7 @@ const SHAKE_DUR = 0.18, REVEAL_DUR = 0.2, PULSE_DUR = 0.42;
 const RIM_COLOR = '#fffaf0', PULSE_COLOR = '#ff8a5c';
 const COACH = {
   start: 'Tap items on top to sort them into boxes',
-  blocked: 'Dimmed items are underneath — clear what’s on top first',
+  blocked: 'Items underneath are locked — clear the ones on top',
   tray: 'No box for it yet? It waits in the tray'
 };
 
@@ -1484,11 +1554,13 @@ function makeItem(idx, p) {
 }
 
 class GameScene {
-  constructor(levelNumber) {
+  constructor(levelNumber, opts) {
     const n = Math.min(Math.max(1, levelNumber), Tuning.maxLevel);
-    const easier = Store.failures(n) >= Tuning.failuresBeforeHelp;
+    this.daily = opts && opts.daily ? opts.daily : null;
+    const easier = !this.daily && Store.failures(n) >= Tuning.failuresBeforeHelp;
     this.name = 'game';
-    this.level = makeLevel(n, easier, newAttempt());
+    this.level = this.daily ? makeLevel(n, false, this.daily.seed, { daily: true, themeIndex: this.daily.themeIndex })
+      : makeLevel(n, easier, newAttempt());
     const lvl = this.level;
     this.nc = lvl.cats.length;
     this.boxesLeft = lvl.boxesPer.slice();
@@ -1519,8 +1591,10 @@ class GameScene {
     this.total = lvl.itemCount; this.leftCount = lvl.itemCount; this.barShown = 0; this.barPopStart = -9;
     this.nextCi = -1; this.statsDirty = true; this.coach = null; this.sweep = null; this.won = false;
     this.minFreeShare = 1;
-    this.levelText = 'Level ' + lvl.number + ' · ' + lvl.roomTitle;
+    this.levelText = (this.daily ? 'Daily tidy' : 'Level ' + lvl.number) + ' · ' + lvl.roomTitle;
+    this.savedFx = { t0: -9 }; this.dimShown = 1; this.dimQ = -1;
     this.bannerTitle = 'Level ' + lvl.number;
+    if (this.daily) this.bannerTitle = 'Daily tidy';
     this.bannerSub = lvl.isBigMess ? 'Big mess!' : lvl.roomTitle;
     this.bCount = [0, 0, 0, 0, 0]; this.bCountStr = ['', '', '', '', ''];
     this.upSp = null; this.upKey = ''; this.upVer = -1;
@@ -1546,6 +1620,9 @@ class GameScene {
       for (const q of p.covers) o.covers.push(this.items[q.si]);
       if (o.z > this.topPileZ) this.topPileZ = o.z;
     }
+    this.lucky = this.items[lvl.lucky] || null;
+    if (this.lucky) this.lucky.lucky = true;
+    this.glintT = 0;
     let maxCs = 0;
     for (const o of this.items) if (o.cs > maxCs) maxCs = o.cs;
     this.objPx = Math.ceil(Math.min(200, Math.max(maxCs * Math.max(this.sL, this.sP) * 1.08, TRAY_ITEM * 1.1)) / 4) * 4;
@@ -1779,6 +1856,15 @@ class GameScene {
       if (o.combo >= 5) sparkleBurst(h[0], h[1] - 40, 10, 150, 50, 0);
     }
     o.combo = 0;
+    if (o.lucky) {
+      o.lucky = false;
+      const k = Math.floor(Math.random() * BOOSTERS.length);
+      Store.addBoosters(k, 1); this.refreshBadges(); this.bumpBadge(k);
+      const bp = V.L.boosterPos(k);
+      sparkleBurst(d.x, d.y, 12, 140, 52, 0); flyStar(d.x, d.y, bp[0], bp[1], 0, 0.6);
+      Sound.play('star');
+      this.toast('Lucky find! +1 ' + BOOSTERS[k].title);
+    }
     this.statsDirty = true;
     if (box.landed >= box.target) this.completeBox(box);
   }
@@ -1816,6 +1902,7 @@ class GameScene {
   }
   pullFromTray(box) {
     if (!box.cat) return;
+    const before = this.trayItems.length;
     let delay = 0.05, pulled = false, i = 0;
     while (i < this.trayItems.length) {
       const o = this.trayItems[i];
@@ -1828,7 +1915,13 @@ class GameScene {
         delay += 0.09; pulled = true;
       } else i += 1;
     }
-    if (pulled) { this.relayoutTray(false); this.updateTrayWarning(); this.statsDirty = true; }
+    if (pulled) {
+      if (before >= this.traySlots - 1 && this.phase === 'playing') {
+        this.savedFx.t0 = this.time;
+        Sound.play('phew');
+      }
+      this.relayoutTray(false); this.updateTrayWarning(); this.statsDirty = true;
+    }
   }
 
   // ---- blocking ---------------------------------------------------------------
@@ -1881,6 +1974,10 @@ class GameScene {
     if (box) {
       box.reserved += 1;
       this.combo += 1; o.combo = this.combo;
+      if (this.combo === 5 || this.combo === 10 || this.combo === 20 || this.combo === 40) {
+        Store.addBoosters(B_HINT, 1); this.refreshBadges(); this.bumpBadge(B_HINT);
+        this.toast('Combo reward: free hint');
+      }
       Sound.play('tap');
       this.flyIntoBox(o, box, 0, true);
     } else if (this.trayItems.length < this.traySlots) {
@@ -2036,7 +2133,7 @@ class GameScene {
     this.tray.pulseStart = this.time;
     w.text = lvl === 1 ? 'Tray is filling up' : lvl === 2 ? 'Tray almost full!' : 'Tray full — only items for open boxes';
     w.alpha = lvl === 1 ? 0.85 : 1.0;
-    if (increased) Sound.play('warning');
+    if (increased) Sound.play(lvl === 2 ? 'heartbeat' : 'warning');
   }
   flashTrayFull() { this.tray.flashStart = this.time; }
 
@@ -2136,6 +2233,10 @@ class GameScene {
     if (this.opener) this.opener.update(dt);
     if (this.coach) { this.coach.t += dt; if (this.coach.t > 7) this.dismissCoach(true); }
     if (this.sweep) this.updateSweep(dt);
+    if (this.lucky && this.lucky.state === ST_PILE && this.phase === 'playing') {
+      this.glintT -= dt;
+      if (this.glintT <= 0) { this.glintT = 1.4 + Math.random() * 0.8; const o = this.lucky; twinkle(o.x + o.size * 0.2, o.y - o.size * 0.25, 0, 38); }
+    }
     this.updatePackIcons(dt);
   }
   updatePileItem(o, dt) {
@@ -2189,7 +2290,7 @@ class GameScene {
   prewarm() {
     const L = V.L, bs = L.boxScale, sz = this.objPx;
     const seen = Object.create(null);
-    for (const o of this.items) if (!seen[o.id]) { seen[o.id] = 1; objSpr(o.id, sz); dimSpr(o.id, sz); glowSpr(o.id, sz, RIM_COLOR); }
+    for (const o of this.items) if (!seen[o.id]) { seen[o.id] = 1; objSpr(o.id, sz); dimSpr(o.id, sz); glowSpr(o.id, sz, RIM_COLOR); rimSpr(o.id, sz); }
     for (const c of this.level.cats) objSpr(iconObject(c), 80);
     uiSpr('box_open', 300 * bs, 260 * bs); uiSpr('box_closed', 300 * bs, 260 * bs);
     uiSpr('counter_pill', 150 * bs, 56 * bs);
@@ -2282,7 +2383,7 @@ class GameScene {
     if (this.hinted) { this.hinted.hint = 0; this.hinted = null; }
     const rng = new SeededRNG(Math.floor(Math.random() * 4294967295) + 1);
     const lvl = this.level;
-    const pile = buildPile(objs.map(o => ({ id: o.id, ci: o.ci })), Tuning.blockedTarget(lvl.number, false, true), 100, rng);
+    const pile = buildPile(objs.map(o => ({ id: o.id, ci: o.ci })), Tuning.blockedTarget(lvl.number, false, true), 110, rng, Math.max(2, lvl.layers - 1), lvl.mounds);
     // map generated slots onto the items (shuffled pairing => different items on top)
     swiftShuffle(objs, rng);
     const byId = Object.create(null);
@@ -2380,10 +2481,25 @@ class GameScene {
     const lvl = this.level;
     const r = this.starRating();
     this.stars = r.stars;
-    Store.recordStars(r.stars, lvl.number);
-    Store.setFailures(0, lvl.number);
-    if (Store.unlockedLevel < lvl.number + 1) Store.unlockedLevel = lvl.number + 1;
-    const packsEarned = Math.max(1, lvl.rewardCount);
+    let packsEarned = lvl.rewardCount;
+    this.rewardNote = '';
+    if (this.daily) {
+      const today = this.daily.day, last = Store.dailyLast;
+      if (last === today) { packsEarned = 0; this.rewardNote = 'Daily reward already collected today'; }
+      else {
+        Store.dailyStreak = last === dayKey(-1) ? Store.dailyStreak + 1 : 1;
+        Store.dailyLast = today;
+        if (Store.dailyStreak >= 3) packsEarned += 1;
+        this.rewardNote = Store.dailyStreak + '-day streak' + (Store.dailyStreak >= 3 ? ' · +1 bonus pack' : '');
+      }
+    } else {
+      const firstTime = !roomCleared(lvl.theme.index);
+      Store.recordStars(r.stars, lvl.number);
+      Store.setFailures(0, lvl.number);
+      if (Store.unlockedLevel < lvl.number + 1) Store.unlockedLevel = lvl.number + 1;
+      if (firstTime) this.rewardNote = 'New room in your collection!';
+      else if (!packsEarned) this.rewardNote = 'Next booster pack at level ' + (Math.floor(lvl.number / 5) + 1) * 5;
+    }
     Store.packs = Store.packs + packsEarned;
     Sound.play('win');
     const L = V.L;
@@ -2397,7 +2513,7 @@ class GameScene {
     this.setHovered(null);
     if (!this.failureCounted) {
       this.failureCounted = true;
-      Store.setFailures(Store.failures(this.level.number) + 1, this.level.number);
+      if (!this.daily) Store.setFailures(Store.failures(this.level.number) + 1, this.level.number);
     }
     Sound.play('fail');
     wait(this, 0.6, () => this.showLosePopup(reason));
@@ -2407,17 +2523,21 @@ class GameScene {
     if (this.popup || this.isLeaving) return;
     const p = makePopup('win');
     const lvl = this.level;
-    p.els.push(popTitle(lvl.isBigMess ? 'Big mess cleared!' : 'Room tidied!'));
+    p.els.push(popTitle(this.daily ? 'Daily tidy done!' : (lvl.isBigMess ? 'Big mess cleared!' : lvl.roomTitle + ' tidied!')));
     const pos = [[-165, -100], [0, -120], [165, -100]], sizes = [128, 156, 128];
     for (let i = 0; i < 3; i++) {
       p.els.push({ k: 'star', x: pos[i][0], y: pos[i][1], size: sizes[i], full: i < r.stars, at: 0.35 + i * 0.28, fired: false });
     }
     p.els.push({ k: 'text', s: r.line, size: fitSize(r.line, 30, PANEL_W - 120), color: C.cocoa, x: 0, y: -16 });
     if (r.stars < 3) p.els.push({ k: 'text', s: 'For 3 stars: no boosters, tray never over 2', size: 21, color: C.green, x: -150, y: 48 });
-    p.els.push({ k: 'text', s: packsEarned === 1 ? 'You earned a booster pack!' : 'You earned ' + packsEarned + ' booster packs!', size: 26, color: C.outline, x: -150, y: 108 });
+    const pk = packsEarned === 0 ? (this.rewardNote || 'Room is spotless!') : packsEarned === 1 ? 'You earned a booster pack!' : 'You earned ' + packsEarned + ' booster packs!';
+    p.els.push({ k: 'text', s: pk, size: fitSize(pk, 26, 470), color: C.outline, x: -150, y: 108 });
+    if (packsEarned > 0 && this.rewardNote) p.els.push({ k: 'text', s: this.rewardNote, size: fitSize(this.rewardNote, 22, 470), color: C.green, x: -150, y: 148 });
     const bs = [300, 108];
     p.buttons.push(new Button({ img: 'button_home', label: 'Back to menu', w: bs[0], h: bs[1], font: 38, x: -172, y: 222, onTap: () => goHome() }));
-    if (lvl.number < Tuning.maxLevel) {
+    if (this.daily) {
+      p.buttons.push(new Button({ img: 'button_next', label: 'See rooms', w: bs[0], h: bs[1], font: 40, x: 172, y: 222, onTap: () => goRooms() }));
+    } else if (lvl.number < Tuning.maxLevel) {
       p.buttons.push(new Button({ img: 'button_next', label: 'Next level', w: bs[0], h: bs[1], font: 40, x: 172, y: 222, onTap: () => goToLevel(lvl.number + 1) }));
     } else {
       p.buttons.push(new Button({ img: 'button_retry', label: 'Play again', w: bs[0], h: bs[1], font: 40, x: 172, y: 222, onTap: () => goToLevel(lvl.number) }));
@@ -2425,8 +2545,7 @@ class GameScene {
     const op = new PackOpener(() => { this.tmp2 = this.tmp2 || { x: 0, y: 0 }; this.tmp2.x = V.cx + 236; this.tmp2.y = V.cy + 122; return this.tmp2; },
       110, 104, (kinds, icons) => this.flyPackIcons(kinds, icons));
     op.popDelay = 1.1;
-    p.opener = op;
-    this.opener = op;
+    if (Store.packs > 0) { p.opener = op; this.opener = op; }
     this.popup = p;
   }
   flyPackIcons(kinds, icons) {
@@ -2476,9 +2595,10 @@ class GameScene {
       p.els.push({ k: 'text', s: 'Next try will be a little easier!', size: 24, color: C.green, x: 0, y: 100 });
     }
     p.buttons.push(new Button({ img: 'button_home', label: 'Back to menu', w: 300, h: 108, font: 38, x: -172, y: 222, onTap: () => goHome() }));
-    p.buttons.push(new Button({ img: 'button_retry', label: 'Try again', w: 300, h: 108, font: 40, x: 172, y: 222, onTap: () => goToLevel(this.level.number) }));
+    p.buttons.push(new Button({ img: 'button_retry', label: 'Try again', w: 300, h: 108, font: 40, x: 172, y: 222, onTap: () => this.restart() }));
     this.popup = p;
   }
+  restart() { if (this.daily) goDaily(); else goToLevel(this.level.number); }
   dismissPopup() {
     if (this.popup) { this.ghost = this.popup; this.ghost.fade = 1; }
     this.popup = null;
@@ -2527,7 +2647,7 @@ class GameScene {
     add('button_next', this.idleHintsEnabled ? 'Hide idle hints' : 'Show idle hints', r, -20, () => {
       this.idleHintsEnabled = !this.idleHintsEnabled; Store.idleHintsOn = this.idleHintsEnabled; this.idleTime = 0; this.showPausePage('main');
     });
-    add('button_retry', 'Restart level', l, 100, () => goToLevel(this.level.number));
+    add('button_retry', 'Restart level', l, 100, () => this.restart());
     add('button_retry', 'Open cheats', r, 100, () => this.showPausePage('cheats'));
     add('button_home', 'Back to menu', 0, 220, () => goHome());
   }
@@ -2600,9 +2720,14 @@ class GameScene {
     let sx = o.fx, sy = 1;
     if (o.squashStart > -9 && squashCurve(this.time - o.squashStart, o.squashA)) { sx = SQX * o.fx; sy = SQY; }
     const c = Math.cos(o.rot), s = Math.sin(o.rot);
-    if (!noShadow) {
-      const ox = o.size * 0.04 * o.vs, oy = o.size * (blocked ? 0.3 : 0.34) * o.vs;
+    if (!noShadow && !blocked) {
+      const ox = o.size * 0.04 * o.vs, oy = o.size * 0.34 * o.vs;
       dspr(shadowSpr(), x + c * ox - s * oy, y + s * ox + c * oy, d * (blocked ? 0.62 : 0.72), d * 0.26, o.rot, (blocked ? 0.45 : 0.85) * o.alpha);
+    }
+    if (!blocked && !revealing && !o.hint && !(o.hoverK > 0) && pk === 0) {
+      // fast path: rim + item pre-composed
+      dsprXY(rimSpr(o.id, sz), x, y, d * RIMC_KEY, d * RIMC_KEY, o.rot, sx, sy, o.alpha);
+      return;
     }
     if (!blocked) {
       // crisp light rim marks "free / on top"
@@ -2650,12 +2775,25 @@ class GameScene {
       if (o.state === ST_PILE && !this.isLive(o)) { this.drawPileItem(o, false); o.baked = true; o.bx = o.x; o.by = o.y; o.bakedDim = this.isBlocked(o); }
       else o.baked = false;
     }
+    if (this.dimQ > 0.004) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.85 * this.dimQ;
+      const vs = vignetteSpr().cv;
+      if (partial) ctx.drawImage(vs, px0 / worldLayer.width * vs.width, py0 / worldLayer.height * vs.height, pw / worldLayer.width * vs.width, ph / worldLayer.height * vs.height, px0, py0, pw, ph);
+      else ctx.drawImage(vs, 0, 0, worldLayer.width, worldLayer.height);
+      ctx.globalAlpha = 1;
+    }
     if (partial) ctx.restore();
     ctx = mainCtx;
     this.lastRebuild = this.time;
     PERF.rebuilds++;
   }
   maybeRebuild() {
+    // room clean-up: dim/vignette lifts as the floor clears; quantised so the cached
+    // layer is fully rebuilt only ~12 times per level
+    const dimK = this.total > 0 ? this.leftCount / this.total : 0;
+    this.dimShown += (dimK - this.dimShown) * 0.08;
+    const q = Math.round(this.dimShown * 12) / 12;
+    if (q !== this.dimQ) { this.dimQ = q; this.forceRebuild = true; }
     let must = false, want = false, animating = false;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     const po = this.pileOrder;
@@ -2735,7 +2873,11 @@ class GameScene {
     }
     const ft = this.time - this.tray.flashStart;
     if (ft >= 0 && ft < 0.38) tint = Math.max(tint, ft < 0.08 ? 0.85 * ft / 0.08 : lerp(0.85, 0.3, (ft - 0.08) / 0.3));
-    if (tint > 0.01) dsprXY(tintedSpr('tray_' + n, tw0, th, C.coral), L.tray.x, L.tray.y, tw0, th, 0, tsx, tsy, tint);
+    // near-miss: one slot left -> amber glow beating like a heart; full / flash -> coral
+    const amber = this.warn.level === 2 && !(ft >= 0 && ft < 0.38);
+    if (amber) tint = 0.25 + 0.45 * Math.pow(Math.max(0, Math.sin((this.time - this.tray.pulseStart) * 7.5)), 6);
+    if (tint > 0.01) dsprXY(tintedSpr('tray_' + n, tw0, th, amber ? '#ffb020' : C.coral), L.tray.x, L.tray.y, tw0, th, 0, tsx, tsy, tint);
+    if (amber) dsprXY(trayGlowSpr(tw0, th), L.tray.x, L.tray.y, tw0 + 40, th + 40, 0, tsx, tsy, tint * 0.9);
     const sz = this.objPx;
     for (let i = 0; i < this.trayItems.length; i++) {
       const o = this.trayItems[i];
@@ -2772,6 +2914,11 @@ class GameScene {
     if (this.toastObj) {
       const t = this.toastObj;
       dtext(t.text, t.fs, C.white, C.outline, 3, L.toast.x, L.toast.y + t.oy, 0, t.sc, t.alpha);
+    }
+    const st = this.time - this.savedFx.t0;
+    if (st >= 0 && st < 1.1) {
+      const sc = popInCurve(st, 0.3), a = st > 0.8 ? 1 - (st - 0.8) / 0.3 : 1;
+      dtext('Saved!', 46, C.mint, C.outline, 4, L.tray.x + trayNativeW(this.traySlots) * L.trayScale * 0.5 + 20, L.tray.y - 40 - 30 * Math.min(1, st), -1, sc, a);
     }
 
     if (this.ghost) drawPopup(this.ghost, this, Math.max(0, this.ghost.fade));
@@ -2968,6 +3115,19 @@ function coachArrowSpr() {
     g.fillRect(6, 0, 32, 4);
   });
 }
+function vignetteSpr() {
+  return getSprite('vignette', 192, 120, (g) => {
+    const gr = g.createRadialGradient(96, 64, 30, 96, 64, 120);
+    gr.addColorStop(0, 'rgba(46,29,20,0.08)'); gr.addColorStop(0.6, 'rgba(46,29,20,0.16)'); gr.addColorStop(1, 'rgba(46,29,20,0.45)');
+    g.fillStyle = gr; g.fillRect(0, 0, 192, 120);
+  });
+}
+function trayGlowSpr(w, h) {
+  return getSprite('trayglow', w + 40, h + 40, (g, ww, hh) => {
+    roundRectPath(g, 6, 6, ww - 12, hh - 12, 40);
+    g.lineWidth = 12; g.strokeStyle = 'rgba(255,176,32,0.85)'; g.stroke();
+  });
+}
 function sweepSpr() {
   return getSprite('sweep', 64, 256, (g) => {
     const gr = g.createLinearGradient(0, 0, 64, 0);
@@ -3018,7 +3178,7 @@ function popupHover(p, x, y) {
 // "How to play": 4 short illustrated steps (each baked into one sprite)
 const HOWTO = [
   ['Tap items on top', 'to sort them into their box'],
-  ['Dimmed items are underneath', 'clear what\u2019s on top first'],
+  ['Items underneath are locked', 'dig: clear the ones on top first'],
   ['Fill each box', 'a new box opens when one is full'],
   ['No box for it yet?', 'it waits in the tray \u2014 don\u2019t fill it up']
 ];
@@ -3197,6 +3357,11 @@ class MenuScene {
     this.left = new Button({ w: 72, h: 72, round: true, pad: 16, name: 'Prev Page', onTap: () => this.changePage(-1), draw: (b, sc) => this.drawArrow(b, sc, false) });
     this.right = new Button({ w: 72, h: 72, round: true, pad: 16, name: 'Next Page', onTap: () => this.changePage(1), draw: (b, sc) => this.drawArrow(b, sc, true) });
     this.opener = new PackOpener(() => { const m = V.L.menu; this.tmp.x = m.packs[0]; this.tmp.y = m.packs[1] + 10; return this.tmp; }, 140, 120, null);
+    this.roomsBtn = new Button({ img: 'button_next', label: 'Rooms', w: 230, h: 92, font: 36, name: 'Rooms', onTap: () => { if (!this.isLeaving) { this.isLeaving = true; Sound.play('pop'); goto(() => new RoomsScene()); } } });
+    this.dailyBtn = new Button({ img: 'button_retry', label: 'Daily', w: 230, h: 92, font: 36, name: 'Daily', onTap: () => { if (!this.isLeaving) { Sound.play('pop'); goDaily(); } } });
+    this.tidiedText = 'Rooms tidied ' + roomsTidied() + '/' + THEMES.length;
+    this.streak = Store.dailyStreak; this.dailyDone = Store.dailyLast === dayKey(0);
+    if (!this.dailyDone && Store.dailyLast !== dayKey(-1)) this.streak = 0;
     this.cells = [];
     this.swipeStart = null;
   }
@@ -3206,6 +3371,8 @@ class MenuScene {
   place() {
     const m = V.L.menu;
     this.play.x = m.play[0]; this.play.y = m.play[1];
+    this.roomsBtn.x = m.rooms[0]; this.roomsBtn.y = m.rooms[1];
+    this.dailyBtn.x = m.daily[0]; this.dailyBtn.y = m.daily[1];
     this.left.x = m.grid[0] - GRID_W / 2 + 44; this.left.y = m.grid[1] + 30;
     this.right.x = m.grid[0] + GRID_W / 2 - 44; this.right.y = m.grid[1] + 30;
     for (const c of this.cells) { const p = this.cellPos(c.i); c.x = p[0]; c.y = p[1]; }
@@ -3245,7 +3412,7 @@ class MenuScene {
     goto(() => new GameScene(lvl));
   }
   buttonList() {
-    const list = [this.play, this.left, this.right, this.opener.button];
+    const list = [this.play, this.left, this.right, this.opener.button, this.roomsBtn, this.dailyBtn];
     for (const c of this.cells) { c.btn.x = c.x; c.btn.y = c.y; if (c.unlocked) list.push(c.btn); }
     return list;
   }
@@ -3254,6 +3421,8 @@ class MenuScene {
     if (Math.abs(x - m.grid[0]) < GRID_W / 2 && Math.abs(y - m.grid[1]) < GRID_H / 2) { this.swipeStart = { x, y }; } else this.swipeStart = null;
     if (this.opener.button.hit(x, y)) return this.opener.button;
     if (this.play.hit(x, y)) return this.play;
+    if (this.roomsBtn.hit(x, y)) return this.roomsBtn;
+    if (this.dailyBtn.hit(x, y)) return this.dailyBtn;
     if (this.left.hit(x, y)) return this.left;
     if (this.right.hit(x, y)) return this.right;
     for (const c of this.cells) { c.btn.x = c.x; c.btn.y = c.y; if (c.unlocked && c.btn.hit(x, y)) return c.btn; }
@@ -3282,7 +3451,7 @@ class MenuScene {
   }
   update(dt) {
     this.t += dt;
-    this.play.update(dt); this.left.update(dt); this.right.update(dt);
+    this.play.update(dt); this.left.update(dt); this.right.update(dt); this.roomsBtn.update(dt); this.dailyBtn.update(dt);
     for (const c of this.cells) c.btn.update(dt);
     this.opener.update(dt);
   }
@@ -3354,6 +3523,12 @@ class MenuScene {
     this.play.draw(psc);
     dtext(this.subText, 36, C.white, C.outline, 3, m.play[0], m.play[1] + 112, 0, 1);
     if (Tuning.isBigMess(this.current)) dspr(bigMessSpr(), m.play[0], m.play[1] + 168, 204, 60, -0.05 + 0.1 * bobCurve(t, 0.6), 1);
+    dtext(this.tidiedText, 30, C.butter, C.outline, 3, m.play[0], m.play[1] + (Tuning.isBigMess(this.current) ? 222 : 166), 0, 1);
+    this.roomsBtn.draw(); this.dailyBtn.draw();
+    // flame streak badge (or a tick when today's daily is done)
+    const bx = m.daily[0] + 100, by = m.daily[1] - 40;
+    dspr(flameSpr(this.dailyDone), bx, by, 64, 64, 0, 1);
+    if (!this.dailyDone || this.streak > 0) dtext(String(this.streak), 24, C.white, C.outline, 2.5, bx, by + 8, 0, 1);
     // packs card
     dspr(panelSpr('card', 440, 300, 34, 'rgba(255,248,236,0.92)', C.outline, 5), m.packs[0], m.packs[1], 445, 305, 0, 1);
     dtext('Booster packs', 32, C.outline, null, 0, m.packs[0], m.packs[1] - 118, 0, 1);
@@ -3377,6 +3552,96 @@ class MenuScene {
       });
       dspr(sp, m.grid[0] + (i - (PAGE_COUNT - 1) / 2) * 30, m.grid[1] + GRID_H / 2 - 32, 20, 20, 0, 1);
     }
+    drawParticles(1);
+  }
+}
+
+function flameSpr(done) {
+  return getSprite(done ? 'flame:done' : 'flame', 64, 64, (g) => {
+    g.beginPath(); g.moveTo(32, 4);
+    g.bezierCurveTo(46, 18, 56, 30, 54, 42); g.bezierCurveTo(52, 56, 42, 61, 32, 61);
+    g.bezierCurveTo(20, 61, 10, 54, 10, 42); g.bezierCurveTo(10, 32, 18, 26, 22, 18);
+    g.bezierCurveTo(24, 28, 28, 30, 30, 30); g.bezierCurveTo(30, 20, 30, 12, 32, 4); g.closePath();
+    g.fillStyle = done ? C.mint : '#ff8a3c'; g.fill(); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = C.outline; g.stroke();
+    if (done) { g.beginPath(); g.moveTo(22, 42); g.lineTo(30, 50); g.lineTo(44, 34); g.lineWidth = 5; g.strokeStyle = C.white; g.stroke(); }
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Rooms collection: one card per location, unlocked the first time it is tidied
+// ---------------------------------------------------------------------------
+class RoomsScene {
+  constructor() {
+    this.name = 'rooms'; this.t = 0; this.isLeaving = false;
+    this.roomName = themeOf(Store.unlockedLevel).id;
+    this.back = new Button({ img: 'button_home', label: 'Back to menu', w: 300, h: 96, font: 34, name: 'Back to menu', onTap: () => goHome() });
+    this.cards = THEMES.map((th, i) => ({ th, i, cleared: roomCleared(i), stars: roomStars(i), gold: roomGold(i), sp: null, spVer: -1, loaded: false }));
+    this.count = this.cards.filter(c => c.cleared).length;
+    this.title = 'Rooms tidied ' + this.count + '/' + THEMES.length;
+    for (const c of this.cards) {
+      const key = 'thumb:' + c.th.id;
+      if (IMG[key]) c.loaded = true;
+      else loadImage(key, 'assets/rooms/thumbs/' + c.th.id + '.jpg').then(ok => { c.loaded = ok; c.sp = null; });
+    }
+  }
+  enter() { this.onView(); }
+  onView() { ensureRoom(this.roomName); paintRoom(this.roomName, 0, true); for (const c of this.cards) c.sp = null; this.place(); }
+  roomChanged() { paintRoom(this.roomName, 0, true); }
+  place() {
+    const R = V.L.rooms;
+    this.back.x = R.back[0]; this.back.y = R.back[1];
+    for (const c of this.cards) {
+      const col = c.i % R.cols, row = Math.floor(c.i / R.cols);
+      c.x = V.L.W / 2 + (col - (R.cols - 1) / 2) * R.sx; c.y = R.y0 + row * R.sy;
+    }
+  }
+  cardSpr(c) {
+    if (c.sp && c.spVer === V.version) return c.sp;
+    c.spVer = V.version;
+    const W = 262, H = 214;
+    c.sp = renderSprite(W + 10, H + 10, (g) => {
+      roundRectPath(g, 5, 5, W, H, 24);
+      g.fillStyle = c.cleared ? '#fffaf0' : '#e9e2ea'; g.fill();
+      g.lineWidth = c.gold ? 9 : 5; g.strokeStyle = c.gold ? C.gold : C.outline; g.stroke();
+      const img = IMG['thumb:' + c.th.id];
+      g.save(); roundRectPath(g, 17, 17, W - 24, 140, 16); g.clip();
+      if (img) g.drawImage(img, 17, 17, W - 24, 140); else { g.fillStyle = themeColor(c.th, 82); g.fillRect(17, 17, W - 24, 140); }
+      if (!c.cleared) {
+        g.fillStyle = 'rgba(70,55,75,0.82)'; g.fillRect(17, 17, W - 24, 140);
+        const cx = W / 2 + 5, cy = 82;
+        g.lineWidth = 7; g.strokeStyle = '#e9e2ea'; g.beginPath(); g.arc(cx, cy - 10, 14, Math.PI, 0); g.stroke();
+        roundRectPath(g, cx - 21, cy - 12, 42, 32, 7); g.fillStyle = '#e9e2ea'; g.fill();
+      }
+      g.restore();
+      roundRectPath(g, 17, 17, W - 24, 140, 16); g.lineWidth = 3; g.strokeStyle = 'rgba(91,58,46,0.5)'; g.stroke();
+      const tt = textSpr(c.th.title, fitSize(c.th.title, 26, W - 30), c.cleared ? C.outline : '#8a8292', null, 0);
+      g.drawImage(tt.cv, W / 2 + 5 - tt.w / 2, 176 - tt.h / 2, tt.w, tt.h);
+      // best stars for each visit of this location
+      const st = c.stars, n = Math.min(4, st.length), gw = 3 * 15 + 8, x0 = W / 2 + 5 - (n * gw) / 2;
+      for (let v = 0; v < n; v++) for (let k = 0; k < 3; k++) {
+        const sp = uiSpr(k < st[v] ? 'star_full' : 'star_empty', 16, 16);
+        g.drawImage(sp.cv, x0 + v * gw + k * 15, 196, 16, 16);
+      }
+      if (c.gold) { const s2 = uiSpr('star_full', 40, 40); g.drawImage(s2.cv, W - 34, -2, 40, 40); }
+    });
+    return c.sp;
+  }
+  pointerDown(x, y) { return this.back.hit(x, y) ? this.back : null; }
+  pointerMove(x, y, type) { if (type === 'mouse') this.back.hover = this.back.hit(x, y); }
+  keyDown(e) { if (e.key === 'Escape') goHome(); }
+  update(dt) { this.t += dt; this.back.update(dt); }
+  draw() {
+    const R = V.L.rooms;
+    resetG(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+    ctx.drawImage(roomLayer, 0, 0);
+    dtext('Rooms', 72, C.white, C.outline, 5, R.title[0], R.title[1] - 20, 0, 1);
+    dtext(this.title, 32, C.butter, C.outline, 3, R.title[0], R.title[1] + 44, 0, 1);
+    for (const c of this.cards) {
+      const a = Math.min(1, Math.max(0, (this.t - c.i * 0.02) / 0.2));
+      const sp = this.cardSpr(c);
+      dspr(sp, c.x, c.y, sp.w, sp.h, 0, a);
+    }
+    this.back.draw();
     drawParticles(1);
   }
 }
@@ -3441,6 +3706,8 @@ function goto(factory) {
 }
 function goHome() { if (scene.isLeaving) return; scene.isLeaving = true; goto(() => new MenuScene()); }
 function goToLevel(n) { if (scene.isLeaving) return; scene.isLeaving = true; goto(() => new GameScene(n)); }
+function goDaily() { if (scene.isLeaving) return; scene.isLeaving = true; const d = dailyInfo(); goto(() => new GameScene(d.level, { daily: d })); }
+function goRooms() { if (scene.isLeaving) return; scene.isLeaving = true; goto(() => new RoomsScene()); }
 function updateTransition(dt) {
   if (trans.phase === 1) {
     trans.a += dt / 0.2;
@@ -3646,6 +3913,8 @@ window.__tidy = {
         boxes: g.boxes.map(b => ({ cat: b.cat, landed: b.landed, reserved: b.reserved, state: b.state, closed: b.closed })),
         pile: g.onPile, free: g.freeCount, blocked, left: g.leftCount, minFreeShare: g.minFreeShare,
         upNext: g.nextCi >= 0 ? g.level.cats[g.nextCi] : null, flying: g.flying.length, settled,
+        daily: !!g.daily, packsReward: g.level.rewardCount, lucky: g.lucky ? { idx: g.lucky.idx, id: g.lucky.id, state: ['pile', 'flying', 'tray', 'box'][g.lucky.state] } : null,
+        dim: +g.dimShown.toFixed(3), savedAt: g.savedFx.t0, time: g.time, solverPeak: g.level.solverPeak, layers: g.level.layers, mounds: g.level.mounds,
         combo: g.combo, trayPeak: g.trayPeak, boostersUsed: g.boostersUsed, stars: g.stars || 0, revealAll: g.revealAll,
         popup: g.popup ? (g.popup.kind + (g.popup.page ? ':' + g.popup.page : '')) : null,
         coach: g.coach && !g.coach.out ? g.coach.key : null, lastMagnet: g.lastMagnet || null, sweep: !!g.sweep, won: g.won,
@@ -3653,7 +3922,9 @@ window.__tidy = {
         popupText: g.popup ? g.popup.els.filter(e => e.s).map(e => e.s) : []
       });
     } else if (scene.name === 'menu') {
-      Object.assign(s, { page: scene.page, pageText: scene.pageText, unlocked: Store.unlockedLevel, packs: Store.packs });
+      Object.assign(s, { page: scene.page, pageText: scene.pageText, unlocked: Store.unlockedLevel, packs: Store.packs, tidied: scene.tidiedText, streak: scene.streak, dailyDone: scene.dailyDone });
+    } else if (scene.name === 'rooms') {
+      Object.assign(s, { title: scene.title, cards: scene.cards.map(c => ({ id: c.th.id, cleared: c.cleared, stars: c.stars, gold: c.gold, thumb: c.loaded })) });
     }
     return s;
   },
@@ -3691,6 +3962,8 @@ window.__tidy = {
       }
     } else if (scene.name === 'menu') {
       list = scene.buttonList().map(b => Object.assign({ name: b.name, enabled: b.enabled }, abs(b)));
+    } else if (scene.name === 'rooms') {
+      list = [Object.assign({ name: scene.back.name, enabled: true }, abs(scene.back))];
     }
     return list;
   },
@@ -3714,7 +3987,7 @@ window.__tidy = {
   level(n, easier, attempt) {
     const l = makeLevel(n, !!easier, attempt === undefined ? 1 : attempt);
     return { n: l.number, theme: l.theme.id, cats: l.cats, boxesPer: l.boxesPer, T: l.target, totalBoxes: l.totalBoxes, items: l.itemCount,
-      sigma: +l.sigma.toFixed(1), blockedFrac: +l.blockedFrac.toFixed(3), blockedTarget: +l.blockedTarget.toFixed(3),
+      sigma: +l.sigma.toFixed(1), layers: l.layers, mounds: l.mounds, peakWanted: l.peakWanted, blockedFrac: +l.blockedFrac.toFixed(3), blockedTarget: +l.blockedTarget.toFixed(3),
       retries: l.retries, relaxed: l.relaxed, solved: l.solved, solverPeak: l.solverPeak, solverMinFreeShare: +l.solverMinFreeShare.toFixed(3), trayCap: l.trayCap,
       genMs: Math.round(l.genMs), variants: l.pile.map(p => p.id) };
   },
