@@ -893,6 +893,7 @@ const LAYOUT_L = {
   upNext: { x: 190, y: 1106, w: 300, h: 176 },
   boosterSize: 100,
   boosterPos(i) { return [1845, 172 + 128 * i]; },
+  zoomPos(i) { return [1845, 830 + 94 * i]; },
   pileC: { x: 915, y: 812, hw: 800, hh: 296 }, // canonical pile -> screen (canvas y-down)
   toast: { x: 960, y: 760 }, banner: { x: 960, y: 680 }, veilH: 440, cx: 960, cy: 600,
   menu: { logo: [960, 160], play: [470, 500], packs: [470, 900], grid: [1310, 700], rooms: [345, 1122], daily: [595, 1122] },
@@ -907,6 +908,7 @@ const LAYOUT_P = {
   upNext: { x: 180, y: 1772, w: 300, h: 176 },
   boosterSize: 100,
   boosterPos(i) { return [530 + 150 * i, 1756]; },
+  zoomPos(i) { return [1140, 1290 + 92 * i]; },
   pileC: { x: 600, y: 1118, hw: 545, hh: 470 },
   toast: { x: 600, y: 1000 }, banner: { x: 600, y: 1000 }, veilH: 610, cx: 600, cy: 960,
   menu: { logo: [600, 200], play: [600, 450], packs: [600, 1722], grid: [600, 1100], rooms: [178, 1722], daily: [1022, 1722] },
@@ -1914,8 +1916,27 @@ class Button {
 const mainCtx = ctx;
 const roomLayer = makeCanvas(1, 1), roomCtx = roomLayer.getContext('2d', { alpha: false });
 const worldLayer = makeCanvas(1, 1), worldCtx = worldLayer.getContext('2d', { alpha: false });
+// crisp cache of the zoomed world, rendered once the camera has settled
+const zoomLayer = makeCanvas(1, 1), zoomCtx = zoomLayer.getContext('2d', { alpha: false });
+// World camera (zoom): screen = world * z + t (logical units). UI is never transformed.
+const ZOOM_MAX = 3, ZOOM_SETTLE_MS = 150, ZOOM_ANIM = 0.18, ZOOM_BANDS = 8;
+const CAM = { z: 1, tx: 0, ty: 0, anim: null, changedAt: 0 };
+const CAM_ID = { z: 1, tx: 0, ty: 0 };
+function camClamp() {
+  const z = CAM.z;
+  CAM.tx = Math.min(V.x0 * (1 - z), Math.max(V.x1 * (1 - z), CAM.tx));
+  CAM.ty = Math.min(V.y0 * (1 - z), Math.max(V.y1 * (1 - z), CAM.ty));
+}
+function camSet(z, tx, ty) {
+  CAM.z = Math.min(ZOOM_MAX, Math.max(1, z)); CAM.tx = tx; CAM.ty = ty;
+  if (CAM.z <= 1.0005) { CAM.z = 1; CAM.tx = 0; CAM.ty = 0; }
+  camClamp();
+  CAM.changedAt = performance.now();
+}
+function camReset() { CAM.anim = null; CAM.z = 1; CAM.tx = 0; CAM.ty = 0; CAM.changedAt = 0; }
+const camX = x => x * CAM.z + CAM.tx, camY = y => y * CAM.z + CAM.ty;
 function sizeLayers() {
-  for (const c of [roomLayer, worldLayer]) {
+  for (const c of [roomLayer, worldLayer, zoomLayer]) {
     if (c.width !== canvas.width) c.width = canvas.width;
     if (c.height !== canvas.height) c.height = canvas.height;
   }
@@ -1953,7 +1974,8 @@ const RIM_COLOR = '#fffaf0', PULSE_COLOR = '#ff8a5c';
 const COACH = {
   start: 'Tap items on top \u2014 they go back where they belong',
   blocked: 'Items underneath are locked — clear the ones on top',
-  tray: 'Its place isn\u2019t open yet? It waits in the tray'
+  tray: 'Its place isn\u2019t open yet? It waits in the tray',
+  zoom: 'Pinch to zoom in on the mess'
 };
 
 const trayNativeW = n => 52 + 144 * n + 40;
@@ -2072,13 +2094,143 @@ class GameScene {
       b.bi = i; b.badgeStart = -9;
       this.boosterBtns.push(b);
     }
+    // zoom: buttons, gesture state, crisp-cache mode
+    camReset();
+    this.ptrs = new Map(); this.pinch = null; this.panning = false;
+    this.zoomMode = 'base'; this.stage = -1; this.zoomCam = { z: 1, tx: 0, ty: 0 }; this.sprPx = this.objPx; this.hiPx = this.objPx * 2;
+    this.hiDone = new Set();
+    const zc = () => this.zoomCentre();
+    this.zoomBtns = [
+      new Button({ w: 76, h: 76, round: true, pad: 8, name: 'Zoom in', onTap: () => { const c = zc(); this.zoomBy(1.5, c.x, c.y); }, draw: (b, sc) => this.drawZoomBtn(b, sc, 0) }),
+      new Button({ w: 76, h: 76, round: true, pad: 8, name: 'Zoom out', onTap: () => { const c = zc(); this.zoomBy(1 / 1.5, c.x, c.y); }, draw: (b, sc) => this.drawZoomBtn(b, sc, 1) }),
+      new Button({ w: 76, h: 76, round: true, pad: 8, name: 'Fit', onTap: () => this.zoomAt(1, V.cx, V.cy), draw: (b, sc) => this.drawZoomBtn(b, sc, 2) })
+    ];
     this.placeHud();
+  }
+
+  // ---- zoom -----------------------------------------------------------------
+  zoomCentre() { this.tmp.x = (Math.max(V.x0, 0) + Math.min(V.x1, V.L.W)) / 2; this.tmp.y = V.portrait ? 900 : (100 + V.L.tray.y) / 2; return this.tmp; }
+  // animated zoom keeping the screen point (sx, sy) fixed
+  zoomAt(z1, sx, sy) {
+    const z0 = CAM.z;
+    CAM.anim = { t: 0, z0, z1: Math.min(ZOOM_MAX, Math.max(1, z1)), sx, sy, wx: (sx - CAM.tx) / z0, wy: (sy - CAM.ty) / z0 };
+    CAM.changedAt = performance.now();
+  }
+  zoomBy(f, sx, sy) { this.zoomAt((CAM.anim ? CAM.anim.z1 : CAM.z) * f, sx, sy); }
+  updateCamera(dt) {
+    const a = CAM.anim;
+    if (a) {
+      a.t += dt;
+      const k = Math.min(1, a.t / ZOOM_ANIM), e = E.outCubic(k), z = a.z0 + (a.z1 - a.z0) * e;
+      camSet(z, a.sx - a.wx * z, a.sy - a.wy * z);
+      if (k >= 1) CAM.anim = null;
+    }
+    // crisp cache: 'base' (1x layer), 'scaled' (1x layer drawn zoomed while moving),
+    // 'zoom' (layer re-rendered at the settled camera, hi-res sprites)
+    let want;
+    if (CAM.z === 1) want = 'base';
+    else if (this.pinch || CAM.anim || this.panning || performance.now() - CAM.changedAt < ZOOM_SETTLE_MS) want = 'scaled';
+    else want = 'zoom';
+    if (want === 'zoom' && this.zoomMode !== 'zoom') {
+      // the 1x layer is always fresh; the crisp zoom layer is built in screen bands over
+      // a few frames (staging) while the scaled 1x layer stays on screen
+      if (!this.prepHiRes()) { want = 'scaled'; this.stage = -1; }
+      else {
+        if (this.stage < 0) { this.stage = 0; this.zoomCam.z = CAM.z; this.zoomCam.tx = CAM.tx; this.zoomCam.ty = CAM.ty; }
+        const k = this.stage, y0 = V.y0 + (V.y1 - V.y0) * k / ZOOM_BANDS, y1 = V.y0 + (V.y1 - V.y0) * (k + 1) / ZOOM_BANDS, B = this.zoomCam;
+        this.rebuildWorld((V.x0 - B.tx) / B.z, (y0 - B.ty) / B.z, (V.x1 - B.tx) / B.z, (y1 - B.ty) / B.z, 'zoom');
+        this.stage++;
+        if (this.stage < ZOOM_BANDS) want = 'scaled'; else this.stage = -1;
+      }
+    } else if (want !== 'zoom') this.stage = -1;
+    if (want !== this.zoomMode) {
+      if (want === 'base') this.purgeHiRes();
+      this.zoomMode = want;
+    }
+    this.sprPx = this.zoomMode === 'zoom' && CAM.z > 1.4 ? this.hiPx : this.objPx;
+  }
+  // hi-res sprites for the items visible at this zoom, a few per frame (no hitches)
+  prepHiRes() {
+    if (CAM.z <= 1.4) return true;
+    let budget = 1, pending = false;
+    const vis = (x, y, r) => camX(x + r) > V.x0 && camX(x - r) < V.x1 && camY(y + r) > V.y0 && camY(y - r) < V.y1;
+    const need = (id) => {
+      if (this.hiDone.has(id)) return;
+      if (budget <= 0) { pending = true; return; }
+      budget--; this.hiDone.add(id);
+      objSpr(id, this.hiPx); dimSpr(id, this.hiPx); rimSpr(id, this.hiPx);
+    };
+    for (const o of this.items) {
+      if (o.state === ST_PILE && vis(o.x, o.y, o.size)) need(o.id);
+      else if (o.state === ST_GONE && o.placedAt) { const sp = this.spots[o.placedAt]; if (vis(roomXToLogical(sp.x + sp.w / 2), roomYToLogical(sp.y + sp.h / 2), sp.w)) need(o.id); }
+    }
+    return !pending && budget >= 0;
+  }
+  purgeHiRes() {
+    if (!this.hiDone.size) return;
+    const hp = this.hiPx;
+    for (const M of [OBJC, DIMC, GLC]) for (const [k, arr] of M) { const f = arr.filter(e => e.a !== hp); if (f.length) M.set(k, f); else M.delete(k); }
+    this.hiDone.clear();
+  }
+  // ---- gestures (one finger: tap / pan when zoomed; two fingers: pinch + pan)
+  worldDown(id, x, y, type) {
+    if (this.popup || this.isLeaving) return;
+    const P = this.ptrs;
+    P.set(id, { x, y, x0: x, y0: y, moved: false, noTap: false, type });
+    if (P.size >= 2) {
+      for (const q of P.values()) q.noTap = true;
+      const it = P.values(), a = it.next().value, b = it.next().value;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      this.pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: CAM.z, wx: (mx - CAM.tx) / CAM.z, wy: (my - CAM.ty) / CAM.z };
+      CAM.anim = null;
+      this.setHovered(null);
+    }
+  }
+  worldMove(id, x, y) {
+    const P = this.ptrs, p = P.get(id);
+    if (!p) return;
+    const dx = x - p.x, dy = y - p.y;
+    p.x = x; p.y = y;
+    if (this.pinch && P.size >= 2) {
+      const it = P.values(), a = it.next().value, b = it.next().value, pc = this.pinch;
+      const z = Math.min(ZOOM_MAX, Math.max(1, pc.z0 * Math.hypot(a.x - b.x, a.y - b.y) / pc.d0));
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      camSet(z, mx - pc.wx * z, my - pc.wy * z);
+      return;
+    }
+    const thr = (p.type === 'mouse' ? 8 : 10) * V.dpr / V.S;
+    if (!p.moved && Math.hypot(x - p.x0, y - p.y0) > thr) p.moved = true;
+    if (p.moved && CAM.z > 1) { this.panning = true; this.setHovered(null); camSet(CAM.z, CAM.tx + dx, CAM.ty + dy); }
+  }
+  worldUp(id, x, y, cancel) {
+    const P = this.ptrs, p = P.get(id);
+    if (!p) return;
+    P.delete(id);
+    if (P.size < 2 && this.pinch) { this.pinch = null; CAM.changedAt = performance.now(); for (const q of P.values()) q.noTap = true; }
+    if (!P.size && this.panning) { this.panning = false; CAM.changedAt = performance.now(); }
+    if (cancel || p.noTap || p.moved) { LAST_PTR.res = cancel ? 'cancel' : p.noTap ? 'pinch' : 'pan'; return; }
+    if (this.popup) return;
+    if (this.phase !== 'playing') { LAST_PTR.res = 'phase:' + this.phase; return; }
+    // a tap: the item under the finger where it went down
+    const o = this.topItemAt((p.x0 - CAM.tx) / CAM.z, (p.y0 - CAM.ty) / CAM.z);
+    LAST_PTR.res = o ? o.id + '#' + o.idx : 'none';
+    if (o) this.pick(o);
+  }
+  wheel(dy, pinch, x, y) {
+    if (this.popup) return;
+    const f = Math.exp(-dy * (pinch ? 0.012 : 0.0018));
+    this.zoomBy(Math.min(1.6, Math.max(1 / 1.6, f)), x, y);
+  }
+  drawZoomBtn(b, sc, kind) {
+    const dis = (kind === 0 && CAM.z >= ZOOM_MAX - 0.01) || (kind !== 0 && CAM.z <= 1.0005);
+    dspr(zoomBtnSpr(kind), b.x, b.y, 76 * sc, 76 * sc, 0, dis ? 0.45 : 1);
   }
 
   // ---- layout helpers -----------------------------------------------------
   placeHud() {
     const L = V.L;
     this.gearBtn.x = L.gear.x; this.gearBtn.y = L.gear.y;
+    if (this.zoomBtns) for (let i = 0; i < 3; i++) { const p = L.zoomPos(i); this.zoomBtns[i].x = p[0]; this.zoomBtns[i].y = p[1]; }
     for (let i = 0; i < this.boosterBtns.length; i++) {
       const p = L.boosterPos(i);
       this.boosterBtns[i].x = p[0]; this.boosterBtns[i].y = p[1];
@@ -2092,7 +2244,7 @@ class GameScene {
     let s = V.portrait ? this.sP : this.sL;
     let floor = Math.max(roomYToLogical(ROOM_FLOOR[lvl.room] || 520) + 12, V.portrait ? 380 : 470);
     const bottom = V.portrait ? 1560 : L.tray.y - 104;
-    let left = V.portrait ? Math.max(V.x0, -40) + 20 : 30, right = V.portrait ? Math.min(V.x1, 1240) - 20 : 1775;
+    let left = V.portrait ? Math.max(V.x0, -40) + 20 : 30, right = V.portrait ? 1085 : 1775;
     const full = right - left;
     const rects = [];
     for (const c in this.spots) {
@@ -2146,6 +2298,7 @@ class GameScene {
     this.refreshBadges();
   }
   onView(oriented) {
+    camReset(); this.zoomMode = 'base'; this.stage = -1; this.sprPx = this.objPx; if (this.hiDone) this.hiDone.clear(); this.pinch = null; this.panning = false; if (this.ptrs) this.ptrs.clear();
     ensureRoom(this.level.room);
     this.placeHud();
     this.applyScale();
@@ -2177,7 +2330,8 @@ class GameScene {
     if (this.level.isEasier && (this.phase === 'playing' || this.phase === 'paused')) this.toast('Made it a little easier!');
     if (this.phase === 'playing') {
       const o = this.firstFitting();
-      if (o) this.showCoach('start', o.x, o.y - o.size * 0.45, o);
+      if (o) this.showCoach('start', camX(o.x), camY(o.y - o.size * 0.45), o);
+      if (this.level.number >= 2 || this.daily) { const zb = this.zoomBtns[0]; this.showCoach('zoom', zb.x, zb.y, null); }
     }
   }
 
@@ -2205,7 +2359,7 @@ class GameScene {
 
   // ---- coach marks (level 1 only, each shown once ever) ----------------------
   showCoach(key, ax, ay, target) {
-    if (this.level.number !== 1 || Store.coachSeen(key)) return;
+    if ((key !== 'zoom' && this.level.number !== 1) || Store.coachSeen(key)) return;
     Store.setCoachSeen(key);
     if (this.coach) killTweens(this.coach);
     const c = { key, text: COACH[key], ax, ay, t: 0, alpha: 0, sc: 0.7, below: key === 'tray' };
@@ -2284,10 +2438,11 @@ class GameScene {
     return null;
   }
   // floating tag above an active spot (logical)
+  // tag position on screen (follows the zoomed world, clamped so it stays readable)
   spotTag(sp) {
-    const x = roomXToLogical(sp.x + sp.w / 2), yt = roomYToLogical(sp.y), yb = roomYToLogical(sp.y + sp.h);
-    this.tmp.x = Math.min(V.L.W - 150, Math.max(150, x));
-    this.tmp.y = yt - 40 < 120 ? yb + 40 : yt - 40;
+    const x = camX(roomXToLogical(sp.x + sp.w / 2)), yt = camY(roomYToLogical(sp.y)), yb = camY(roomYToLogical(sp.y + sp.h));
+    this.tmp.x = Math.min(Math.min(V.x1, V.L.W) - 150, Math.max(Math.max(V.x0, 0) + 150, x));
+    this.tmp.y = Math.min(V.L.tray.y - 140, Math.max(130, yt - 40 < 120 ? yb + 40 : yt - 40));
     return this.tmp;
   }
   boxDrop(box) { return this.spotTag(this.spots[box.cat]); }
@@ -2306,12 +2461,12 @@ class GameScene {
     const sp = this.spots[box.cat];
     sp.landed++;
     const dd = this.slotPos(o), d = { x: dd.x, y: dd.y };
-    twinkle(d.x + rand(-20, 20), d.y - rand(10, 30), 0, 50);
+    twinkle(d.x + rand(-20, 20), d.y - rand(10, 30), 2, 50);
     Sound.play('pop', o.combo);
     if (o.combo >= 2) {
       const tg = this.spotTag(sp), fx = this.comboFx;
       fx.n = o.combo; fx.t0 = this.time; fx.x = tg.x + 150; fx.y = tg.y - 30;
-      if (o.combo >= 5) sparkleBurst(d.x, d.y, 10, 120, 46, 0);
+      if (o.combo >= 5) sparkleBurst(d.x, d.y, 10, 120, 46, 2);
     }
     o.combo = 0;
     if (o.lucky) {
@@ -2319,7 +2474,7 @@ class GameScene {
       const k = Math.floor(Math.random() * BOOSTERS.length);
       Store.addBoosters(k, 1); this.refreshBadges(); this.bumpBadge(k);
       const bp = V.L.boosterPos(k);
-      sparkleBurst(d.x, d.y, 12, 140, 52, 0); flyStar(d.x, d.y, bp[0], bp[1], 0, 0.6);
+      sparkleBurst(d.x, d.y, 12, 140, 52, 2); flyStar(camX(d.x), camY(d.y), bp[0], bp[1], 0, 0.6);
       Sound.play('star');
       this.toast('Lucky find! +1 ' + BOOSTERS[k].title);
     }
@@ -2335,10 +2490,10 @@ class GameScene {
       box.closed = true; box.sqStart = this.time; box.sqA = 0.18;
       const sp = this.spots[box.cat];
       const cx = roomXToLogical(sp.x + sp.w / 2), cy = roomYToLogical(sp.y + sp.h / 2);
-      sparkleBurst(cx, cy, 14, Math.max(120, sp.w * ROOMT.s * 0.6), 50, 0);
+      sparkleBurst(cx, cy, 14, Math.max(120, sp.w * ROOMT.s * 0.6), 50, 2);
       if (sp.landed >= sp.total) { sp.done = true; sp.doneT = this.time; }
       Sound.play(sp.done ? 'spotDone' : 'boxDone');
-      this.flyStars(cx, cy);
+      this.flyStars(camX(cx), camY(cy));
       wait(box, 0.5, () => {
         tw(box, { oy: 14 }, 0.1, E.outQuad, 0, () => {
           tw(box, { oy: -V.L.boxSlide }, 0.38, E.inQuad, 0, () => this.boxFinished(box));
@@ -2400,7 +2555,7 @@ class GameScene {
   reveal(A) {
     A.revealStart = this.time;
     if (this.phase === 'playing') {
-      twinkle(A.x, A.y - A.size * 0.15, 0, 52);
+      twinkle(A.x, A.y - A.size * 0.15, 2, 52);
       if (this.time - this.lastRevealSound > 0.07) { this.lastRevealSound = this.time; Sound.play('reveal'); }
     }
   }
@@ -2420,7 +2575,7 @@ class GameScene {
       const X = po[i];
       if (X.state === ST_PILE && X.z > o.z && X.covers.indexOf(o) >= 0) X.pulseStart = this.time;
     }
-    this.showCoach('blocked', o.x, o.y - o.size * 0.45, null);
+    this.showCoach('blocked', camX(o.x), camY(o.y - o.size * 0.45), null);
   }
 
   // ---- picking & flights ----------------------------------------------------
@@ -2452,11 +2607,14 @@ class GameScene {
     this.statsDirty = true;
   }
   prepFlight(o, fromPile) {
-    if (o.state === ST_PILE) this.leavePile(o);
+    const wasPile = o.state === ST_PILE;
+    if (wasPile) this.leavePile(o);
     o.anim = AN_NONE; o.hint = 0; o.hoverK = 0; o.hoverOn = false; o.offX = 0; o.offY = 0;
     o.alpha = 1; o.squashStart = -9; o.shakeStart = -9; o.revealStart = -9; o.pulseStart = -9;
+    // flights live in screen space: start at the item's on-screen (zoomed) position
+    if (wasPile) { o.x = camX(o.x); o.y = camY(o.y); o.vs *= CAM.z; }
     o.fx0 = o.x; o.fy0 = o.y; o.fr0 = o.rot;
-    o.fs0 = fromPile ? 1.12 : o.vs;
+    o.fs0 = wasPile ? 1.12 * CAM.z : o.vs;
     o.ft = 0; o.fphase = 0;
     if (o.state !== ST_FLY) { o.state = ST_FLY; this.flying.push(o); }
     else { const k = this.flying.indexOf(o); if (k >= 0) { this.flying.splice(k, 1); this.flying.push(o); } }
@@ -2468,7 +2626,7 @@ class GameScene {
     const sl = sp.slots[Math.min(o.slot, sp.slots.length - 1)];
     o.fk = FK_BOX; o.fbox = box; o.traySlot = -1;
     o.fdur = 0.42; o.fdelay = delay; o.flift = 170;
-    o.fs1 = sl.s * ROOMT.s / o.size; o.fr1 = sl.r;
+    o.fs1 = sl.s * ROOMT.s * CAM.z / o.size; o.fr1 = sl.r;
   }
   flyIntoTray(o) {
     this.trayItems.push(o);
@@ -2501,7 +2659,7 @@ class GameScene {
   returnToPile(o, delay) {
     this.prepFlight(o, false);
     o.fk = FK_PILE; o.traySlot = -1; o.fdur = 0.42; o.fdelay = delay; o.flift = 120;
-    o.fs1 = 1; o.fr1 = shortestAngle(o.rot, o.cr);
+    o.fs1 = CAM.z; o.fr1 = shortestAngle(o.rot, o.cr);
     this.statsDirty = true;
   }
   returnTrayItems(count) {
@@ -2515,9 +2673,9 @@ class GameScene {
     this.updateTrayWarning();
   }
   flightTarget(o) {
-    if (o.fk === FK_BOX) return this.slotPos(o);
+    if (o.fk === FK_BOX) { const d = this.slotPos(o); d.x = camX(d.x); d.y = camY(d.y); return d; }
     if (o.fk === FK_TRAY) { this.tmp.x = traySlotX(o.traySlot, this.traySlots); this.tmp.y = V.L.tray.y; return this.tmp; }
-    this.tmp.x = this.pileX(o); this.tmp.y = this.pileY(o); return this.tmp;
+    this.tmp.x = camX(this.pileX(o)); this.tmp.y = camY(this.pileY(o)); return this.tmp;
   }
   updateFlight(o, dt) {
     if (o.fdelay > 0) {
@@ -2550,7 +2708,7 @@ class GameScene {
       const sp = this.spots[o.cat], merge = o.slot >= sp.slots.length;
       const k = Math.min(1, o.ft / 0.14);
       const d = this.slotPos(o);
-      o.x = d.x; o.y = d.y; o.rot = o.fr1;
+      o.x = camX(d.x); o.y = camY(d.y); o.rot = o.fr1;
       if (merge) { o.vs = lerp(o.fs1, o.fs1 * 0.6, k); o.alpha = 1 - k; }
       if (k >= 1) {
         o.state = ST_GONE;
@@ -2580,7 +2738,7 @@ class GameScene {
     this.removeFlying(o);
     this.topPileZ += 2;
     o.z = this.topPileZ;
-    o.state = ST_PILE; o.rot = o.cr; o.vs = 1;
+    o.state = ST_PILE; o.rot = o.cr; o.vs = 1; o.x = this.pileX(o); o.y = this.pileY(o);
     o.squashStart = this.time; o.squashA = 0.08;
     this.sortPile();
     this.recomputeBlocking();
@@ -2623,19 +2781,17 @@ class GameScene {
   }
   hudButtonAt(x, y) {
     if (this.gearBtn.hit(x, y)) return this.gearBtn;
+    for (const b of this.zoomBtns) if (b.hit(x, y)) return b;
     for (const b of this.boosterBtns) if (b.hit(x, y)) return b;
     return null;
   }
   pointerDown(x, y, type) {
     if (this.coach) this.dismissCoach(false);
     if (this.popup) return popupPointerDown(this.popup, x, y);
+    if (this.ptrs.size > 0) return null;      // a second finger always joins the gesture (pinch)
     const b = this.hudButtonAt(x, y);
     if (b) return b;
-    if (this.phase !== 'playing') { LAST_PTR.res = 'phase:' + this.phase; return null; }
-    const o = this.topItemAt(x, y);
-    LAST_PTR.res = o ? o.id + '#' + o.idx : 'none';
-    if (o) this.pick(o);
-    return null;
+    return null;          // world taps resolve on release (worldUp) so pinch / pan never misfire
   }
   pointerMove(x, y, type) {
     if (type !== 'mouse') return;
@@ -2643,8 +2799,9 @@ class GameScene {
     const b = this.hudButtonAt(x, y);
     this.gearBtn.hover = b === this.gearBtn;
     for (const bb of this.boosterBtns) bb.hover = b === bb;
-    if (this.phase !== 'playing' || b) { this.setHovered(null); return; }
-    const o = this.topItemAt(x, y);
+    for (const bb of this.zoomBtns) bb.hover = b === bb;
+    if (this.phase !== 'playing' || b || this.panning || this.pinch) { this.setHovered(null); return; }
+    const o = this.topItemAt((x - CAM.tx) / CAM.z, (y - CAM.ty) / CAM.z);
     this.setHovered(o && !this.isBlocked(o) ? o : null);
   }
   setHovered(o) {
@@ -2661,6 +2818,9 @@ class GameScene {
     }
     if ((e.key === 'C' || e.key === 'c') && e.shiftKey) { if (!this.popup || this.pauseOpen) this.openPause('cheats'); return; }
     if (this.popup) return;
+    if (e.key === '+' || e.key === '=') { const c = this.zoomCentre(); this.zoomBy(1.5, c.x, c.y); return; }
+    if (e.key === '-' || e.key === '_') { const c = this.zoomCentre(); this.zoomBy(1 / 1.5, c.x, c.y); return; }
+    if (e.key === '0') { this.zoomAt(1, V.cx, V.cy); return; }
     const k = '12345'.indexOf(e.key);
     if (k >= 0) this.useBooster(k);
   }
@@ -2668,6 +2828,8 @@ class GameScene {
   // ---- update -------------------------------------------------------------
   update(dt) {
     this.time += dt;
+    this.updateCamera(dt);
+    for (const b of this.zoomBtns) b.update(dt);
     if (this.statsDirty) { this.statsDirty = false; this.computeStats(); this.predictNext(); }
     const prog = this.total > 0 ? 1 - this.leftCount / this.total : 1;
     this.barShown += (prog - this.barShown) * Math.min(1, dt * 7);
@@ -2702,7 +2864,7 @@ class GameScene {
     if (this.sweep) this.updateSweep(dt);
     if (this.lucky && this.lucky.state === ST_PILE && this.phase === 'playing') {
       this.glintT -= dt;
-      if (this.glintT <= 0) { this.glintT = 1.4 + Math.random() * 0.8; const o = this.lucky; twinkle(o.x + o.size * 0.2, o.y - o.size * 0.25, 0, 38); }
+      if (this.glintT <= 0) { this.glintT = 1.4 + Math.random() * 0.8; const o = this.lucky; twinkle(o.x + o.size * 0.2, o.y - o.size * 0.25, 2, 38); }
     }
     this.updatePackIcons(dt);
   }
@@ -2805,7 +2967,7 @@ class GameScene {
     if (!o) return false;
     if (this.hinted) this.hinted.hint = 0;
     o.hint = 2; o.hintStart = this.time; this.hinted = o;
-    sparkleBurst(o.x, o.y, 8, 90, 46, 0);
+    sparkleBurst(o.x, o.y, 8, 90, 46, 2);
     Sound.play('star');
     this.idleTime = 0;
     return true;
@@ -2833,7 +2995,7 @@ class GameScene {
       const o = picks[k];
       if (this.hovered === o) this.hovered = null;
       if (this.hinted === o) this.hinted = null;
-      sparkleBurst(o.x, o.y, 8, 90, 46, 0);
+      sparkleBurst(o.x, o.y, 8, 90, 46, 2);
       best.reserved += 1;
       o.combo = 0;
       this.flyIntoBox(o, best, k * 0.12, true);
@@ -2909,6 +3071,7 @@ class GameScene {
 
   // ---- finale / win / lose ------------------------------------------------------
   finale() {
+    if (CAM.z > 1) this.zoomAt(1, V.cx, V.cy);
     if (this.phase === 'over' || this.won) return;
     this.phase = 'over';
     this.setHovered(null);
@@ -2928,7 +3091,7 @@ class GameScene {
     sw.acc += dt;
     while (sw.acc > 0.03 && k < 1) {
       sw.acc -= 0.03;
-      twinkle(sw.x + rand(-40, 40), rand(sw.y0, sw.y1), 0, rand(40, 70));
+      twinkle(sw.x + rand(-40, 40), rand(sw.y0, sw.y1), 2, rand(40, 70));
     }
     if (sw.t > sw.dur + 0.25) this.sweep = null;
   }
@@ -2971,10 +3134,10 @@ class GameScene {
     Store.packs = Store.packs + packsEarned;
     Sound.play('win');
     const L = V.L;
-    for (let i = 0; i < 2; i++) sparkleBurst(this.pcx + rand(-400, 400) * (L.portrait ? 0.6 : 1), this.pcy + rand(-100, 100), 8, 140, 50, 0, i * 0.1);
+    for (let i = 0; i < 2; i++) sparkleBurst(this.pcx + rand(-400, 400) * (L.portrait ? 0.6 : 1), this.pcy + rand(-100, 100), 8, 140, 50, 2, i * 0.1);
     // admire the tidy room (every item back in its place) before the popup
     let k = 0;
-    for (const c in this.spots) { const sp = this.spots[c]; sparkleBurst(roomXToLogical(sp.x + sp.w / 2), roomYToLogical(sp.y + sp.h / 2), 6, 90, 44, 0, 0.1 + 0.07 * k++); }
+    for (const c in this.spots) { const sp = this.spots[c]; sparkleBurst(roomXToLogical(sp.x + sp.w / 2), roomYToLogical(sp.y + sp.h / 2), 6, 90, 44, 2, 0.1 + 0.07 * k++); }
     wait(this, 1.6, () => this.showWinPopup(r, packsEarned));
   }
   lose(reason) {
@@ -3125,7 +3288,8 @@ class GameScene {
   buildHowTo(p) {
     p.els.push(popTitle('How to play'));
     for (let i = 0; i < 4; i++) p.els.push({ k: 'howto', i, x: (i % 2 ? 1 : -1) * 196, y: -112 + Math.floor(i / 2) * 206 });
-    p.buttons.push(new Button({ img: 'button_home', label: 'Back', w: 240, h: 84, font: 32, x: 0, y: 248, onTap: () => this.showPausePage('main') }));
+    p.els.push({ k: 'text', s: 'Pinch, scroll or use + / \u2212 to zoom in on the mess', size: 22, color: C.cocoa, x: 0, y: 214 });
+    p.buttons.push(new Button({ img: 'button_home', label: 'Back', w: 240, h: 76, font: 30, x: 0, y: 268, onTap: () => this.showPausePage('main') }));
   }
   buildCheats(p) {
     p.els.push(popTitle('Cheats'));
@@ -3178,7 +3342,7 @@ class GameScene {
 
   // ---- drawing ----------------------------------------------------------------
   drawPileItem(o, noShadow) {
-    const sz = this.objPx;
+    const sz = this.sprPx;
     const blocked = this.isBlocked(o);
     const rt = this.time - o.revealStart;
     const revealing = rt >= 0 && rt < REVEAL_DUR;
@@ -3220,24 +3384,43 @@ class GameScene {
     if (revealing) dsprXY(dimSpr(o.id, sz), x, y, d, d, o.rot, sx, sy, (1 - E.outQuad(rt / REVEAL_DUR)) * o.alpha);
   }
   // Re-composite the static pile layer (dirty rect -> only that region).
-  rebuildWorld(rx0, ry0, rx1, ry1) {
+  // dirty / full update of the cached layers: the 1x layer is always kept fresh; the zoom
+  // layer gets the same partial updates, a full update re-stages it (bands over frames)
+  rebuildLayers(rx0, ry0, rx1, ry1) {
+    const full = rx0 === undefined;
+    if (this.zoomMode === 'zoom' && !full) this.rebuildWorld(rx0, ry0, rx1, ry1, 'zoom');
+    this.rebuildWorld(rx0, ry0, rx1, ry1, 'base');
+    if (this.zoomMode === 'zoom' && full) { this.zoomMode = 'scaled'; this.stage = -1; this.sprPx = this.objPx; }
+    else if (this.stage >= 0) this.stage = 0;           // band staging in progress: restart
+  }
+  rebuildWorld(rx0, ry0, rx1, ry1, target) {
     const partial = rx0 !== undefined;
-    ctx = worldCtx;
+    // bake camera: identity for the 1x layer, the settled camera for the crisp zoom layer
+    const zoomed = target === 'zoom', B = zoomed ? this.zoomCam : CAM_ID, layer = zoomed ? zoomLayer : worldLayer;
+    ctx = zoomed ? zoomCtx : worldCtx;
+    const keepSpr = this.sprPx;
+    this.sprPx = zoomed && B.z > 1.4 ? this.hiPx : this.objPx;
     resetG();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
-    let px0 = 0, py0 = 0, pw = worldLayer.width, ph = worldLayer.height;
+    const ox = V.OX * (1 - B.z) + V.S * B.tx, oy = V.OY * (1 - B.z) + V.S * B.ty;   // roomLayer px -> layer px
+    let px0 = 0, py0 = 0, pw = layer.width, ph = layer.height;
     if (partial) {
-      px0 = Math.max(0, Math.floor(V.OX + rx0 * V.S) - 2); py0 = Math.max(0, Math.floor(V.OY + ry0 * V.S) - 2);
-      const px1 = Math.min(worldLayer.width, Math.ceil(V.OX + rx1 * V.S) + 2), py1 = Math.min(worldLayer.height, Math.ceil(V.OY + ry1 * V.S) + 2);
+      px0 = Math.max(0, Math.floor(V.OX + (rx0 * B.z + B.tx) * V.S) - 2); py0 = Math.max(0, Math.floor(V.OY + (ry0 * B.z + B.ty) * V.S) - 2);
+      const px1 = Math.min(layer.width, Math.ceil(V.OX + (rx1 * B.z + B.tx) * V.S) + 2), py1 = Math.min(layer.height, Math.ceil(V.OY + (ry1 * B.z + B.ty) * V.S) + 2);
       pw = px1 - px0; ph = py1 - py0;
-      if (pw <= 0 || ph <= 0) { ctx = mainCtx; return; }
+      if (pw <= 0 || ph <= 0) { ctx = mainCtx; this.sprPx = keepSpr; return; }
       ctx.save();
       ctx.beginPath(); ctx.rect(px0, py0, pw, ph); ctx.clip();
-      ctx.drawImage(roomLayer, px0, py0, pw, ph, px0, py0, pw, ph);
+      ctx.drawImage(roomLayer, (px0 - ox) / B.z, (py0 - oy) / B.z, pw / B.z, ph / B.z, px0, py0, pw, ph);
+    } else if (zoomed) {
+      ctx.drawImage(roomLayer, -ox / B.z, -oy / B.z, layer.width / B.z, layer.height / B.z, 0, 0, layer.width, layer.height);
     } else {
       ctx.drawImage(roomLayer, 0, 0);
     }
+    G.x = B.tx; G.y = B.ty; G.s = B.z;
+    // world-space visible bounds (culling when zoomed)
+    const vx0 = (V.x0 - B.tx) / B.z, vx1 = (V.x1 - B.tx) / B.z, vy0 = (V.y0 - B.ty) / B.z, vy1 = (V.y1 - B.ty) / B.z;
     // items already put back in their spots (static ones are part of the cached layer)
     for (const c in this.spots) {
       const pl = this.spots[c].placed;
@@ -3245,6 +3428,7 @@ class GameScene {
         const e = pl[i];
         if (!e.baked) continue;
         if (partial && (e.bx1 < rx0 || e.bx0 > rx1 || e.by1 < ry0 || e.by0 > ry1)) continue;
+        if (zoomed && (e.bx1 < vx0 || e.bx0 > vx1 || e.by1 < vy0 || e.by0 > vy1)) continue;
         this.drawPlaced(e);
       }
     }
@@ -3253,18 +3437,23 @@ class GameScene {
       const o = po[i];
       const r = o.size * 0.8 + 6;
       if (partial && (o.x + r < rx0 || o.x - r > rx1 || o.y + r < ry0 || o.y - r > ry1)) continue;
-      if (o.state === ST_PILE && !this.isLive(o)) { this.drawPileItem(o, false); o.baked = true; o.bx = o.x; o.by = o.y; o.bakedDim = this.isBlocked(o); }
+      if (o.state === ST_PILE && !this.isLive(o)) {
+        if (!(zoomed && (o.x + r < vx0 || o.x - r > vx1 || o.y + r < vy0 || o.y - r > vy1))) this.drawPileItem(o, false);
+        o.baked = true; o.bx = o.x; o.by = o.y; o.bakedDim = this.isBlocked(o);
+      }
       else o.baked = false;
     }
+    resetG();
     if (this.dimQ > 0.004) {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.85 * this.dimQ;
       const vs = vignetteSpr().cv;
-      if (partial) ctx.drawImage(vs, px0 / worldLayer.width * vs.width, py0 / worldLayer.height * vs.height, pw / worldLayer.width * vs.width, ph / worldLayer.height * vs.height, px0, py0, pw, ph);
-      else ctx.drawImage(vs, 0, 0, worldLayer.width, worldLayer.height);
+      if (partial) ctx.drawImage(vs, px0 / layer.width * vs.width, py0 / layer.height * vs.height, pw / layer.width * vs.width, ph / layer.height * vs.height, px0, py0, pw, ph);
+      else ctx.drawImage(vs, 0, 0, layer.width, layer.height);
       ctx.globalAlpha = 1;
     }
     if (partial) ctx.restore();
     ctx = mainCtx;
+    this.sprPx = keepSpr;
     this.lastRebuild = this.time;
     PERF.rebuilds++;
   }
@@ -3307,10 +3496,10 @@ class GameScene {
         }
       }
     }
-    if (this.forceRebuild) { this.forceRebuild = false; this.rebuildWorld(); return; }
+    if (this.forceRebuild) { this.forceRebuild = false; this.rebuildLayers(); return; }
     if (must || (want && (!animating || this.time - this.lastRebuild > 0.3))) {
-      if ((x1 - x0) * (y1 - y0) > V.L.W * V.L.H * 0.35) this.rebuildWorld();
-      else this.rebuildWorld(x0, y0, x1, y1);
+      if ((x1 - x0) * (y1 - y0) > V.L.W * V.L.H * 0.35) this.rebuildLayers();
+      else this.rebuildLayers(x0, y0, x1, y1);
     }
   }
   // true if baked item o (drawn later in z) overlaps one of the live items below it
@@ -3331,7 +3520,11 @@ class GameScene {
     resetG();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
-    ctx.drawImage(worldLayer, 0, 0);
+    const z = CAM.z;
+    if (this.zoomMode === 'zoom') ctx.drawImage(zoomLayer, 0, 0);
+    else if (z === 1) ctx.drawImage(worldLayer, 0, 0);
+    else { ctx.setTransform(z, 0, 0, z, V.OX * (1 - z) + V.S * CAM.tx, V.OY * (1 - z) + V.S * CAM.ty); ctx.drawImage(worldLayer, 0, 0); }
+    G.x = CAM.tx; G.y = CAM.ty; G.s = z;     // world-space drawing below uses the camera
 
     // live pile items in z order; baked items above them that overlap are drawn
     // again so a shaking / pulsing / revealing item never pops over its coverers
@@ -3354,6 +3547,9 @@ class GameScene {
       const sw = this.sweep, k = Math.min(1, sw.t / sw.dur), a = Math.sin(Math.PI * k);
       dspr(sweepSpr(), sw.x, (sw.y0 + sw.y1) / 2, 260, sw.y1 - sw.y0, 0.12, 0.85 * a);
     }
+    this.drawSpotGlows();
+    drawParticles(2);
+    resetG();
 
     // tray
     const n = this.traySlots, tw0 = trayNativeW(n) * L.trayScale, th = 150 * L.trayScale;
@@ -3378,11 +3574,13 @@ class GameScene {
       if (o.state === ST_TRAY) dsprXY(objSpr(o.id, sz), o.x, o.y, o.size * o.vs, o.size * o.vs, 0, o.fx, 1, 1);
     }
 
-    this.drawSpots();
+    this.drawSpotTags();
     this.drawCombo();
 
     this.drawUpNext();
     for (const b of this.boosterBtns) b.draw();
+    for (const b of this.zoomBtns) b.draw();
+    this.drawHintArrow();
 
     this.drawTopBar();
 
@@ -3441,14 +3639,14 @@ class GameScene {
     const clip = sp.kind === 'container';
     if (clip) {
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const cy = V.OY + V.S * roomYToLogical(sp.y + sp.h * 0.65);
+      const cy = V.OY + V.S * (G.y + G.s * roomYToLogical(sp.y + sp.h * 0.65));
       ctx.beginPath(); ctx.rect(0, 0, canvas.width, cy); ctx.clip();
     }
-    dsprXY(objSpr(o.id, this.objPx), x, y, size, size, rot, sx, sy, 1);
+    dsprXY(objSpr(o.id, this.sprPx), x, y, size, size, rot, sx, sy, 1);
     if (clip) ctx.restore();
   }
   // active spots glow softly and carry a floating tag: icon + place name + counter
-  drawSpots() {
+  drawSpotGlows() {     // world space (camera applied through G)
     const L = V.L;
     for (let i = 0; i < 3; i++) {
       const b = this.boxes[i];
@@ -3460,17 +3658,49 @@ class GameScene {
       const gw = sp.w * ROOMT.s + 28, gh = sp.h * ROOMT.s + 28;
       const pulse = 0.55 + 0.35 * bobCurve(this.time + i * 0.4, 0.8);
       dspr(spotGlowSpr(Math.round(gw), Math.round(gh)), gx, gy, gw + 24, gh + 24, 0, a * pulse);
+    }
+  }
+  drawSpotTags() {      // screen space, always readable
+    const L = V.L;
+    if (!this.tagBoxes) this.tagBoxes = [{ on: false }, { on: false }, { on: false }];
+    for (let i = 0; i < 3; i++) {
+      const b = this.boxes[i];
+      if (!b.visible || !b.cat) continue;
+      const sp = this.spots[b.cat];
+      const a = clamp01(1 + b.oy / L.boxSlide) * b.alpha;
+      if (a <= 0.01) continue;
       const tg = this.spotTag(sp), pop = popCurve(this.time - b.pillStart, 1.18);
       const ts = spotTagSpr(sp.cat, sp.name, b.landed, b.target);
       const sc = V.portrait ? 0.9 : 1;
-      dspr(ts, tg.x, tg.y, ts.w * pop * sc, ts.h * pop * sc, 0, a);
+      // tags clamped to the screen edge while zoomed must not stack on each other
+      let ty = tg.y;
+      const tb = this.tagBoxes;
+      for (let pass = 0; pass < 3; pass++) for (let j = 0; j < i; j++) {
+        const q = tb[j];
+        if (q.on && Math.abs(q.x - tg.x) < (q.w + ts.w * sc) / 2 && Math.abs(q.y - ty) < 66) ty = q.y + 70;
+      }
+      tb[i].on = true; tb[i].x = tg.x; tb[i].y = ty; tb[i].w = ts.w * sc;
+      dspr(ts, tg.x, ty, ts.w * pop * sc, ts.h * pop * sc, 0, a);
     }
+    for (let i = 0; i < 3; i++) this.tagBoxes[i].on = false;
     for (const c in this.spots) {
       const sp = this.spots[c];
       if (!sp.done) continue;
       const t = this.time - sp.doneT, sc = popInCurve(t, 0.2);
-      dspr(checkSpr(), roomXToLogical(sp.x + sp.w) - 6, roomYToLogical(sp.y) + 6, 44 * sc, 44 * sc, 0, 1);
+      dspr(checkSpr(), camX(roomXToLogical(sp.x + sp.w) - 6), camY(roomYToLogical(sp.y) + 6), 44 * sc, 44 * sc, 0, 1);
     }
+  }
+  // zoomed in and the hinted item is off screen: a small arrow at the edge points to it
+  drawHintArrow() {
+    const o = this.hinted;
+    if (!o || CAM.z === 1 || o.state !== ST_PILE) return;
+    const x = camX(o.x), y = camY(o.y);
+    const x0 = Math.max(V.x0, 0) + 70, x1 = Math.min(V.x1, V.L.W) - (V.portrait ? 70 : 160), y0 = 150, y1 = V.L.tray.y - 110;
+    if (x > x0 && x < x1 && y > y0 && y < y1) return;
+    const cx = Math.min(x1, Math.max(x0, x)), cy = Math.min(y1, Math.max(y0, y));
+    const ang = Math.atan2(y - cy, x - cx);
+    const b = 1 + 0.12 * bobCurve(this.time, 0.35);
+    dspr(hintArrowSpr(), cx, cy, 72 * b, 72 * b, ang, 1);
   }
   drawCombo() {
     const fx = this.comboFx, t = this.time - fx.t0;
@@ -3657,6 +3887,26 @@ function spotTagSpr(cat, name, n, t) {
     roundRectPath(g, w - 76, 14, 70, 42, 21); g.fillStyle = C.mint; g.fill(); g.lineWidth = 3; g.stroke();
     const tc = textSpr(cnt, 26, C.outline, null, 0);
     g.drawImage(tc.cv, w - 41 - tc.w / 2, 35 - tc.h / 2, tc.w, tc.h);
+  });
+}
+function zoomBtnSpr(kind) {
+  return getSprite('zoombtn' + kind, 76, 76, (g) => {
+    g.beginPath(); g.arc(38, 38, 33, 0, Math.PI * 2);
+    g.fillStyle = '#fffaf0'; g.fill(); g.lineWidth = 5; g.strokeStyle = C.outline; g.stroke();
+    g.lineCap = 'round'; g.lineWidth = 7; g.strokeStyle = C.outline;
+    if (kind < 2) { g.beginPath(); g.moveTo(24, 38); g.lineTo(52, 38); if (kind === 0) { g.moveTo(38, 24); g.lineTo(38, 52); } g.stroke(); }
+    else {
+      g.lineWidth = 5; g.lineJoin = 'round';
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        g.beginPath(); g.moveTo(38 + sx * 15, 38 + sy * 6); g.lineTo(38 + sx * 15, 38 + sy * 15); g.lineTo(38 + sx * 6, 38 + sy * 15); g.stroke();
+      }
+    }
+  });
+}
+function hintArrowSpr() {
+  return getSprite('hintarrow', 72, 72, (g) => {
+    g.beginPath(); g.arc(36, 36, 30, 0, Math.PI * 2); g.fillStyle = '#ffd23f'; g.fill(); g.lineWidth = 4; g.strokeStyle = C.outline; g.stroke();
+    g.beginPath(); g.moveTo(54, 36); g.lineTo(28, 22); g.lineTo(28, 50); g.closePath(); g.fillStyle = C.outline; g.fill();
   });
 }
 function checkSpr() {
@@ -4303,11 +4553,14 @@ canvas.addEventListener('pointerdown', (e) => {
     b.pressed = true;
     if (b.sound) Sound.play('tap');
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  } else if (!b && scene.worldDown) {
+    scene.worldDown(e.pointerId, ptr.x, ptr.y, e.pointerType);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   }
 }, { passive: false });
 canvas.addEventListener('pointermove', (e) => {
   toLogical(e.clientX, e.clientY, ptr);
-  if (trans.phase === 0) scene.pointerMove(ptr.x, ptr.y, e.pointerType);
+  if (trans.phase === 0) { scene.pointerMove(ptr.x, ptr.y, e.pointerType); if (scene.worldMove) scene.worldMove(e.pointerId, ptr.x, ptr.y); }
 }, { passive: true });
 function release(e, cancel) {
   if (!audioPrimed) primeAudio();
@@ -4319,7 +4572,15 @@ function release(e, cancel) {
     const swiped = scene.swipe ? scene.swipe(pressed.x, pressed.y, ptr.x, ptr.y) : false;
     if (!cancel && !swiped && trans.phase === 0 && buttonContains(b, ptr.x, ptr.y) && b.onTap) b.onTap();
   } else if (!b && scene.pointerUp) scene.pointerUp(ptr.x, ptr.y);
+  if (scene.worldUp) scene.worldUp(e.pointerId, ptr.x, ptr.y, cancel || trans.phase !== 0);
 }
+// wheel / trackpad pinch (ctrlKey) zoom around the cursor
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (trans.phase !== 0 || !scene.wheel) return;
+  toLogical(e.clientX, e.clientY, ptr);
+  scene.wheel(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1), e.ctrlKey, ptr.x, ptr.y);
+}, { passive: false });
 canvas.addEventListener('pointerup', (e) => release(e, false));
 canvas.addEventListener('pointercancel', (e) => release(e, true));
 canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && trans.phase === 0) scene.pointerMove(-9999, -9999, 'mouse'); });
@@ -4436,10 +4697,21 @@ function tapPointFor(g, o) {
     // interior points only (robust to float round-trips through client coordinates)
     if (g.topItemAt(x, y) !== o || g.topItemAt(x - 2, y - 2) !== o || g.topItemAt(x + 2, y - 2) !== o ||
       g.topItemAt(x - 2, y + 2) !== o || g.topItemAt(x + 2, y + 2) !== o) continue;
+    const sx = camX(x), sy = camY(y);
+    if (sx < V.x0 + 4 || sx > V.x1 - 4 || sy < V.y0 + 4 || sy > V.y1 - 4) continue;   // off screen while zoomed
+    if (CAM.z > 1 && (sy < 95 || g.hudButtonAt(sx, sy) || uiCovers(sx, sy))) continue;   // hidden under fixed UI
     const d = (u - 0.5) * (u - 0.5) + (v - 0.5) * (v - 0.5);
-    if (d < bestD) { bestD = d; best = toClient(x, y); }
+    if (d < bestD) { bestD = d; best = toClient(sx, sy); }
   }
   return best;
+}
+function uiCovers(x, y) {
+  const L = V.L, tw = trayNativeW(scene.traySlots) * L.trayScale / 2 + 10, U = L.upNext;
+  if (Math.abs(x - L.tray.x) < tw && Math.abs(y - L.tray.y) < 75) return true;
+  if (Math.abs(x - U.x) < U.w / 2 + 6 && Math.abs(y - U.y) < U.h / 2 + 6) return true;
+  if (!V.portrait && x > 1780) return true;
+  if (V.portrait && y > 1700) return true;
+  return false;
 }
 function itemInfo(g, o, withTap) {
   const tp = withTap ? tapPointFor(g, o) : null;
@@ -4509,7 +4781,7 @@ window.__tidy = {
         list = g.popup.buttons.map(b => Object.assign({ name: b.name, enabled: b.enabled }, abs(b, g.popup)));
         if (g.popup.opener) list.push(Object.assign({ name: 'Booster Pack', enabled: g.popup.opener.button.enabled }, abs(g.popup.opener.button)));
       } else {
-        list = [g.gearBtn].concat(g.boosterBtns).map(b => Object.assign({ name: b.name, enabled: b.enabled }, abs(b)));
+        list = [g.gearBtn].concat(g.boosterBtns, g.zoomBtns).map(b => Object.assign({ name: b.name, enabled: b.enabled }, abs(b)));
       }
     } else if (scene.name === 'menu') {
       list = scene.buttonList().map(b => Object.assign({ name: b.name, enabled: b.enabled }, abs(b)));
@@ -4532,6 +4804,9 @@ window.__tidy = {
     const o = scene.items[idx];
     return o ? { id: o.id, cat: o.cat, state: ['pile', 'flying', 'tray', 'box'][o.state], landedIn: o.landedIn || null, placedAt: o.placedAt || null } : null;
   },
+  camera: () => ({ z: +CAM.z.toFixed(3), tx: +CAM.tx.toFixed(1), ty: +CAM.ty.toFixed(1), mode: scene.zoomMode || null, anim: !!CAM.anim, pinch: !!(scene.pinch), panning: !!scene.panning, sprPx: scene.sprPx || 0 }),
+  // world (logical) position of an item -> client px under the current camera
+  itemScreen(idx) { if (scene.name !== 'game') return null; const o = scene.items[idx]; return o ? Object.assign(toClient(camX(o.x), camY(o.y)), { state: o.state }) : null; },
   perf: () => PERF.stats(),
   perfReset: () => PERF.reset(),
   speed: (k) => { TIME_SCALE = Math.max(0.1, Math.min(20, +k || 1)); return TIME_SCALE; },
